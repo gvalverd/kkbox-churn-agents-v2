@@ -59,7 +59,7 @@ def story_body(s, task_ids: list[str]) -> str:
             f"`scripts/sync_github.py`. Edita el backlog, no la issue._")
 
 
-def task_body(t, decision, spec, wave: int) -> str:
+def task_body(t, decision, spec, wave: int, reuse: list[str]) -> str:
     reasons = "\n".join(f"- {r}" for r in decision.reasons)
     vals = "\n".join(f"- `{v['type']}`" for v in spec.validators) or "- (ninguno)"
     deps = ", ".join(t.depends_on) or "ninguna"
@@ -68,6 +68,8 @@ def task_body(t, decision, spec, wave: int) -> str:
         extra.append(f"Entregable: `{t.output}`")
     if t.run:
         extra.append(f"Comando: `{t.run}`")
+    if reuse:
+        extra.append(f"Reutiliza (assets.yaml): {', '.join(reuse)}")
     extra_txt = "\n".join(extra)
     return (f"Historia: {t.story} · Rol: `{t.role}` · Tipo: `{t.task}` · Oleada {wave}\n\n"
             f"Rama: `{t.branch}` · Depende de: {deps} · Riesgo: {t.risk} · Puntos: {t.points}\n"
@@ -153,6 +155,10 @@ def main() -> None:
     a = ap.parse_args()
 
     bl, cfg = load_backlog(a.backlog), load_config(a.config)
+    # `reuse:` no forma parte del esquema del framework (lo ignora): se lee del YAML.
+    import yaml
+    raw = yaml.safe_load(Path(a.backlog).read_text(encoding="utf-8"))
+    reuse_of = {t["id"]: t.get("reuse", []) for t in raw["tasks"]}
     gh = GH(a.repo, a.dry_run)
     waves = {t.id: n for n, wave in enumerate(bl.waves(), 1) for t in wave}
     by_story: dict[str, list[str]] = {}
@@ -189,7 +195,7 @@ def main() -> None:
         if t.risk == "high":
             tl.append("riesgo:high")
         url = upsert_issue(gh, existing, f"[{t.id}]", f"[{t.id}] {t.title}",
-                           task_body(t, d, spec, waves[t.id]), tl)
+                           task_body(t, d, spec, waves[t.id], reuse_of[t.id]), tl)
         if url:
             if story_urls.get(t.story):
                 link_sub_issue(gh, story_urls[t.story], url)

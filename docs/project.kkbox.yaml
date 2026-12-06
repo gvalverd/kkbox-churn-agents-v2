@@ -93,6 +93,8 @@ leakage:
 
 # Segmentos SOM (T46). Se entrena por ventana con historia anterior al corte.
 som:
+  model: bayesian_som            # A04: campo gaussiano sobre el mapa, pertenencia blanda, MCMC
+  layers: [one, two_by_strata]   # A05: se comparan
   grid: [12, 12]                 # [provisional]
   topology: hexagonal
   sample_per_cutoff: 200000
@@ -105,7 +107,9 @@ effect:
   control: mismo tipo de plan pagado a precio de lista
   outcomes: [net_revenue, survival]
   horizons_months: [3, 6, 12]
-  priors: [flat, global, som_neighbourhood]   # campo de Markov intrínseco sobre la rejilla
+  priors: [flat, global, som_neighbourhood]   # correlación por distancia en el mapa (A04)
+  comparison: doubly_robust                   # A07
+  adjustment_from: reports/structure.json     # T50, dbnR (A06)
   credible_interval: 0.90
   sensitivity: e_value
   held_out_cells: 10             # T48: perfiles nunca vistos
@@ -128,7 +132,7 @@ treatments:
   care_contact:     { cost: "3 EUR",            label: "contacto de cuidado (mensaje o llamada)" }
 policy:
   auto_renew_default: none        # no contactar por defecto a quien renueva solo
-  act_if_prob_worth_it_above: 0.7 # [provisional] P(la acción compensa en el horizonte)
+  threshold: chow_cost_ratio      # A03: actuar si P(no compensa) < c_no_actuar / (c_no_actuar + c_actuar_mal)
   value_horizon_months: 6
 
 experiment:

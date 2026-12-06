@@ -11,7 +11,11 @@ Las reglas son las del framework, más tres propias de datos con fechas.
 - Usa el subagente del rol de la tarea (`.claude/agents/`, generado con
   `python scripts/sync_adapter.py`). El modelo lo decide el
   enrutador (`agentic --config config plan backlog.yaml --why`).
-- Antes de escribir código nuevo, mira si hay una plantilla o una utilidad sin IA.
+- Antes de escribir código nuevo, mira si hay una plantilla o una utilidad sin IA, y
+  consulta en `assets.yaml` los activos que la tarea cita en `reuse:` (código, modelos y
+  papers que ya tenemos). Al terminar, deja en `project/reports/reuse.json` qué hiciste
+  con cada uno, o por qué no lo usaste; `scripts/check_reuse.py --task <ID>` lo comprueba.
+  Si encuentras algo reutilizable que no está en el registro, añádelo.
 - Una rama por tarea; un worktree por agente cuando trabajan en paralelo.
 - Commits con Conventional Commits y el ID de la tarea.
 - Una tarea está terminada cuando

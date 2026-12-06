@@ -1,0 +1,170 @@
+# Registro de activos reutilizables (T49). Fuente de verdad de "qué tenemos ya".
+#
+# Regla del equipo (CLAUDE.md): antes de escribir código para una tarea, se consultan
+# los activos que la tarea cita en `reuse:` del backlog. Al terminar, la tarea deja en
+# project/reports/reuse.json, por cada activo citado, si se usó y cómo, o por qué no.
+# scripts/check_reuse.py comprueba este registro y ese informe (utilidad sin IA).
+#
+# estado:
+#   usable      código que funciona y se importa o se adapta
+#   modelo      especificación o método reutilizable; el código hay que escribirlo
+#   referencia  paper o idea que guía una decisión; no aporta código
+#   descartado  revisado y no aplica (se deja escrito para no volver a mirarlo)
+#
+# propiedad: quién es el dueño del código o de la idea. Si no es solo de Gabriel, se
+# cita y no se copia sin permiso.
+
+assets:
+  - id: A01
+    nombre: Proyecto Telco de agentic-dev-team (valor, decisión, uplift, servicio)
+    ubicacion: "agentic-dev-team: examples/churn/project/src/churn/ y templates/ml_tabular/"
+    tipo: codigo
+    lenguaje: python
+    estado: usable
+    propiedad: Gabriel Valverde
+    licencia: la del repositorio agentic-dev-team
+    aporta: >
+      ltv() con cuota y riesgo mensual; evaluate_policy() y sensitivity() de la decisión;
+      simulate_experiment(), t_learner(), segment_learner(), choose_actions(),
+      ips_value() y sample_size_per_arm() del uplift; API, MCP, contrato, compliance y
+      rendimiento desde la plantilla ml_tabular.
+    integracion: "Llega con la plantilla (T05). Se extiende: ltv() pasa a usar la supervivencia por ciclo; no se reescribe."
+    tareas: [T05, T19, T20, T21, T22, T23, T24, T27]
+
+  - id: A02
+    nombre: Utilidades sin IA del framework
+    ubicacion: "agentic-dev-team: src/agentic_team/utils/ (complexity, deps) y agentic_team.forecast"
+    tipo: codigo
+    lenguaje: python
+    estado: usable
+    propiedad: Gabriel Valverde
+    licencia: la del repositorio agentic-dev-team
+    aporta: Complejidad, dependencias y licencias, previsión Monte Carlo del plazo.
+    integracion: Se llaman tal cual desde el campo run de la tarea.
+    tareas: [T04, T17, T30]
+
+  - id: A03
+    nombre: "agents-under-uncertainty: decisión por coste y calibración"
+    ubicacion: "github.com/gvalverd/agents-under-uncertainty: src/auu/decision.py"
+    tipo: codigo
+    lenguaje: python
+    estado: usable
+    propiedad: Gabriel Valverde
+    licencia: MIT
+    aporta: >
+      CostProfile con la regla de Chow (actuar si P(error) < c_no_actuar / (c_no_actuar + c_error)),
+      coste realizado de una política, ECE, curva de fiabilidad y calibrador isotónico.
+    integracion: >
+      Dependencia directa (pip desde git) o copia del módulo con su licencia. Sustituye el
+      umbral fijo de 0,7 por un umbral derivado de costes, y da las métricas de calibración.
+    tareas: [T15, T20, T45]
+
+  - id: A04
+    nombre: SOM bayesiano de una y varias capas (modelo estocástico)
+    ubicacion: "github.com/gvalverd/SOM (privado): SOMpaperMODELOESTOCASTICO.tex, likelihoodsom.R, SOMMODELOESTOCASTICO.R, som_estocastico.Rmd"
+    tipo: modelo
+    lenguaje: r
+    estado: modelo
+    propiedad: Gabriel Valverde y José Mira (UPM), borrador sin publicar (2018-2019)
+    licencia: sin licencia; uso interno de los autores
+    aporta: >
+      Pesos de los nodos como campo gaussiano sobre el mapa, con correlación que decae con
+      la distancia entre nodos (el término alfa de la actualización de Kohonen); pertenencia
+      probabilística de cada punto a los nodos; estimación por MCMC con condicionales
+      completas de medias, varianzas y alfa. Es justo el prior por vecindad que necesita T47
+      y la pertenencia blanda que necesita la regla de perfil poco conocido de T46.
+    integracion: >
+      Se reutiliza la especificación, no el código: el R es un borrador que no ejecuta (la
+      función de verosimilitud no tiene cuerpo, la distancia del mapa usa el índice de la
+      muestra, el signo de la exponencial está invertido, la pertenencia es proporcional a
+      la distancia en vez de inversa y hay variables sin definir). Se implementa en Python
+      (NumPyro o PyMC) siguiendo la notación del borrador y citándolo.
+    restricciones: >
+      El repositorio contiene datos de pacientes (celiaquía): no se copian, no se leen y no
+      salen de esa carpeta. Si el resultado se publica, se coordina con José Mira.
+    tareas: [T46, T47, T48]
+
+  - id: A05
+    nombre: SOM de dos capas por estratos (tesis UCM; Applied Sciences 11, 6241, 2021)
+    ubicacion: "Tesis UCM (2023) y paper; el código Scala/Spark no está en el PC"
+    tipo: referencia
+    lenguaje: scala
+    estado: modelo
+    propiedad: Gabriel Valverde, J. M. Mira McWilliams, B. González-Pérez
+    licencia: publicación
+    aporta: >
+      Un SOM por estrato y un segundo mapa encima evitan que los estratos pequeños se
+      diluyan en sus vecinos. En KKBox, los inactivos que pagan y los cazadores de
+      promociones son estratos pequeños que un mapa de una capa puede absorber.
+    integracion: Opción de T46, comparada con una capa por error topográfico y por conservación de los estratos pequeños.
+    tareas: [T46]
+
+  - id: A06
+    nombre: dbnR (redes bayesianas dinámicas)
+    ubicacion: "CRAN y Documents/GitHub/dbnR (David Quesada; Gabriel figura como colaborador)"
+    tipo: codigo
+    lenguaje: r
+    estado: usable
+    propiedad: David Quesada
+    licencia: GPL-3
+    aporta: >
+      Aprendizaje de estructura con orden temporal (DMMHC sobre bnlearn) e inferencia
+      gaussiana exacta: estructura de dependencias entre historia, actividad, descuento y
+      renovación, para elegir qué variables ajustar en el efecto del descuento.
+    integracion: >
+      Se llama como proceso aparte (Rscript) sobre agregados exportados del panel; no se
+      copia código GPL en este repositorio MIT. Se usa como generador de hipótesis, no como
+      prueba causal.
+    tareas: [T50]
+
+  - id: A07
+    nombre: Paper de series temporales con Repsol (partición temporal y ML doblemente robusto)
+    ubicacion: "Publicación de Gabriel; código en el repo CIG (privado, con datos de Repsol)"
+    tipo: referencia
+    lenguaje: python
+    estado: referencia
+    propiedad: Gabriel Valverde y coautores; datos de Repsol
+    licencia: publicación
+    aporta: >
+      Partición temporal con separación entre entrenamiento y prueba, y estimadores
+      doblemente robustos como comparación del efecto bayesiano.
+    integracion: Guía el diseño de splits.py (T13, T14) y añade un estimador doblemente robusto de comparación en T47. No se toca el repo CIG.
+    tareas: [T13, T14, T47]
+
+  - id: A08
+    nombre: RLRepsol y RLBN (aprendizaje por refuerzo con redes bayesianas)
+    ubicacion: "github.com/gvalverd/RLRepsol (privado)"
+    tipo: codigo
+    lenguaje: python
+    estado: descartado
+    propiedad: Gabriel Valverde; parámetros del simulador con datos de Repsol
+    licencia: privada
+    aporta: Entornos y simulador de planta; no aplican a una decisión mensual sin dinámica de control.
+    integracion: No se usa en KKBox.
+    tareas: []
+
+  - id: A09
+    nombre: autoinvestor (carteras de Idealista con EDA y backtesting)
+    ubicacion: "Documents/GitHub/autoinvestor_idealista_cig y autoinvestor_pack"
+    tipo: codigo
+    lenguaje: python
+    estado: descartado
+    propiedad: Vicente Pérez Soloviev (código), CIG e Idealista (datos)
+    licencia: sin permiso de uso
+    aporta: Backtesting temporal, pero el código no es de Gabriel.
+    integracion: No se usa; si hiciera falta, se pide permiso.
+    tareas: []
+
+  - id: A10
+    nombre: plantilla-orquestador-agentes y plataforma-agentica
+    ubicacion: "Documents/GitHub/plantilla-orquestador-agentes y plataforma-agentica"
+    tipo: codigo
+    lenguaje: python
+    estado: referencia
+    propiedad: Gabriel Valverde
+    licencia: propia
+    aporta: >
+      Tablero con semáforos de resultado, coste y ramas, reservas de ficheros y presupuestos
+      por ejecución. Útil para vigilar el gasto del equipo de agentes en KKBox.
+    integracion: Candidato a llevar al framework (T41), no a este caso.
+    tareas: []

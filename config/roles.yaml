@@ -130,6 +130,16 @@ roles:
         validators:
         - type: command
           run: python -m pytest {project_dir}/tests -q -k contract
+      reuse_inventory:
+        name: Inventario de activos reutilizables (código, modelos y papers propios)
+        tier: medium
+        executor: agent_cli
+        validators:
+        - type: command
+          run: python scripts/check_reuse.py
+        - type: file_exists
+          paths:
+          - assets.yaml
       extract_template:
         name: Extraer una plantilla de un proyecto que ya funciona
         tier: none
@@ -686,6 +696,31 @@ roles:
             op: '>='
             value: 3
           - key: same_backtest_as_classifier
+            op: ==
+            value: true
+      temporal_structure:
+        name: Estructura temporal (red bayesiana dinámica) como generador de hipótesis
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: markdown_sections
+          path: '{output}'
+          sections:
+          - Variables y orden temporal
+          - Estructura aprendida
+          - Estabilidad
+          - Conjunto de ajuste propuesto
+          - Lo que no demuestra
+        - type: metric_threshold
+          path: '{project_dir}/reports/structure.json'
+          checks:
+          - key: temporal_order_constraints
+            op: ==
+            value: true
+          - key: bootstrap_repeats
+            op: '>='
+            value: 20
+          - key: adjustment_set_proposed
             op: ==
             value: true
       unseen_profiles:

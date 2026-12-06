@@ -13,7 +13,7 @@ Como responsable de negocio, quiero un proyecto definido y aprobado, con los umb
 - Dado el brief, cuando el agente de producto genera el documento funcional, entonces tiene todas las secciones obligatorias y los umbrales marcados como provisionales.
 - Dado el documento funcional, cuando una persona lo revisa, entonces su aprobación queda registrada en approvals.yaml antes de empezar la ingesta.
 
-Tareas: T01, T02, T03, T04.
+Tareas: T01, T02, T03, T04, T49.
 
 ## HU-01 Datos con fechas fiables (5 puntos)
 
@@ -154,4 +154,4 @@ Como responsable de retención, quiero saber si un ciclo con descuento cambia la
 - Dados datos sintéticos con un efecto plantado, cuando se ajusta el modelo, entonces el efecto real cae dentro del intervalo del 90 %.
 - Dados los datos reales, cuando se estima el efecto, entonces el informe compara prior plano, global y por vecindad, da el análisis de sensibilidad y marca las celdas sin solapamiento.
 
-Tareas: T47.
+Tareas: T47, T50.

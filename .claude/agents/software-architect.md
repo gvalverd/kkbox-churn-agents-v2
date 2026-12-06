@@ -18,6 +18,7 @@ consecuencias negativas y coste de revertir. Fija los contratos (Pydantic) antes
 | Elegir y aplicar plantilla (`software_architect.choose_template`) | template | file_exists |
 | Decisiones de arquitectura (ADR) (`software_architect.adr`) | frontier | markdown_sections, llm_judge |
 | Contratos de API y MCP (`software_architect.api_contract`) | medium | command |
+| Inventario de activos reutilizables (código, modelos y papers propios) (`software_architect.reuse_inventory`) | medium | command, file_exists |
 | Extraer una plantilla de un proyecto que ya funciona (`software_architect.extract_template`) | none | command, file_exists |
 | Proponer la plantilla al framework (pull request) (`software_architect.upstream_template`) | human | file_exists, human_approval |
 

@@ -179,17 +179,19 @@ tasks:
   - { id: T04, story: HU-00, role: manager, task: forecast, branch: docs/definicion,
       depends_on: [T03], title: "Previsión de plazo (Monte Carlo)", points: 1,
       output: project/reports/forecast.json,
-      run: "python -m agentic_team.forecast --backlog backlog.yaml --history history.yaml --planned-days 15 --out project/reports/forecast.json" }
+      run: "python -m agentic_team.forecast --backlog backlog.yaml --history history.yaml --planned-days 15 --out project/reports/forecast.json",
+      reuse: [A02] }
 
   # ----------------------------------------------------------------- arquitectura
   - { id: T05, story: HU-01, role: software_architect, task: choose_template, branch: chore/plantilla,
-      depends_on: [T03], title: "Aplicar ml_tabular como base (API, MCP, tests, observabilidad)",
-      template: ml_tabular, points: 1 }
+      depends_on: [T03, T49], title: "Aplicar ml_tabular como base (API, MCP, tests, observabilidad)",
+      template: ml_tabular, points: 1,
+      reuse: [A01] }
   - { id: T06, story: HU-01, role: data_architect, task: data_model, branch: docs/modelo-datos,
       depends_on: [T03], title: "Diccionario, claves temporales y datos sensibles", points: 3,
       output: docs/03-modelo-de-datos.md }
   - { id: T07, story: HU-03, role: software_architect, task: adr, branch: docs/adr,
-      depends_on: [T03], title: "ADR: de ml_tabular a ml_panel_temporal", points: 2,
+      depends_on: [T03, T49], title: "ADR: de ml_tabular a ml_panel_temporal", points: 2,
       output: docs/adr/0001-plantilla-ml-panel-temporal.md }
 
   # ----------------------------------------------------------------- datos y etiqueta
@@ -212,21 +214,28 @@ tasks:
       run: "python -m kkbox.panel" }
   - { id: T13, story: HU-03, role: ai_evaluator, task: temporal_leakage, branch: test/fuga,
       depends_on: [T12], title: "Perturbación, canario y medida de la configuración oficial",
-      points: 3, run: "python -m kkbox.leakage" }
+      points: 3, run: "python -m kkbox.leakage",
+      reuse: [A07],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T13" }] }
 
   # ----------------------------------------------------------------- modelo
   - { id: T14, story: HU-04, role: ai_engineer, task: train_temporal, branch: feat/modelo,
       depends_on: [T13], title: "Tasa histórica, logística y gradient boosting en ventana deslizante",
-      points: 5, risk: medium, run: "python -m kkbox.train" }
+      points: 5, risk: medium, run: "python -m kkbox.train",
+      reuse: [A07],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T14" }] }
   - { id: T15, story: HU-04, role: ai_evaluator, task: evals_temporal, branch: feat/modelo,
       depends_on: [T14, T20], title: "Calibración por mes, estabilidad y coste de la decisión",
-      points: 2 }
+      points: 2,
+      reuse: [A03],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T15" }] }
   - { id: T16, story: HU-06, role: manager, task: functional_risk, branch: docs/riesgos,
       depends_on: [T15], title: "Riesgos funcionales de la decisión con fechas", points: 1,
       output: docs/riesgo-funcional.md }
   - { id: T17, story: HU-04, role: reviewer_security, task: refactor_detection, branch: review/refactor,
       depends_on: [T14], title: "Informe de complejidad", points: 1,
-      run: "python -m agentic_team.utils.complexity project/src --out project/reports/complexity.json" }
+      run: "python -m agentic_team.utils.complexity project/src --out project/reports/complexity.json",
+      reuse: [A02] }
   - { id: T18, story: HU-05, role: ai_engineer, task: survival, branch: feat/supervivencia,
       depends_on: [T13], title: "Supervivencia con tres estados y comparación con el clasificador",
       points: 5, run: "python -m kkbox.survival" }
@@ -234,22 +243,34 @@ tasks:
   # ----------------------------------------------------------------- valor y acciones
   - { id: T19, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
       depends_on: [T18], title: "Valor del suscriptor a 6, 12 y 24 meses con la supervivencia por ciclo",
-      points: 3 }
+      points: 3,
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T19" }] }
   - { id: T20, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
-      depends_on: [T19, T47], title: "Decisión con la distribución a posteriori, con la renovación automática aparte",
-      points: 3 }
+      depends_on: [T19, T47], title: "Decisión con umbral de coste (regla de Chow) sobre la distribución a posteriori",
+      points: 3,
+      reuse: [A01, A03],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T20" }] }
   - { id: T21, story: HU-06, role: ai_engineer, task: uplift, branch: feat/uplift,
       depends_on: [T20], title: "Experimento SIMULADO, aprendices de uplift y política por suscriptor",
-      points: 5, run: "python -m kkbox.uplift" }
+      points: 5, run: "python -m kkbox.uplift",
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T21" }] }
   - { id: T22, story: HU-06, role: ai_evaluator, task: experiment_design, branch: feat/uplift,
       depends_on: [T21], title: "Diseño del experimento aleatorio real por mes de caducidad",
-      points: 2, output: docs/09-diseno-experimento.md }
+      points: 2, output: docs/09-diseno-experimento.md,
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T22" }] }
 
   # ----------------------------------------------------------------- servicio
   - { id: T23, story: HU-07, role: software_architect, task: api_contract, branch: feat/api,
-      depends_on: [T20], title: "Contrato Pydantic y API con riesgo, valor y acción", points: 2 }
+      depends_on: [T20], title: "Contrato Pydantic y API con riesgo, valor y acción", points: 2,
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T23" }] }
   - { id: T24, story: HU-07, role: ai_engineer, task: prompts_mcp, branch: feat/mcp,
-      depends_on: [T23], title: "Herramienta MCP de riesgo y acción", points: 1 }
+      depends_on: [T23], title: "Herramienta MCP de riesgo y acción", points: 1,
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T24" }] }
   - { id: T25, story: HU-07, role: ai_evaluator, task: red_teaming, branch: test/adversarial,
       depends_on: [T23], title: "Entradas fuera de contrato e inyección", points: 1 }
   - { id: T26, story: HU-07, role: reviewer_security, task: security_risk, branch: review/seguridad,
@@ -259,7 +280,9 @@ tasks:
   # ----------------------------------------------------------------- cumplimiento y operación
   - { id: T27, story: HU-08, role: compliance, task: personal_data, branch: chore/cumplimiento,
       depends_on: [T14], title: "Edad, género e identificador fuera del modelo guardado", points: 1,
-      run: "python -m kkbox.compliance" }
+      run: "python -m kkbox.compliance",
+      reuse: [A01],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T27" }] }
   - { id: T28, story: HU-08, role: compliance, task: ai_act_gdpr, branch: chore/cumplimiento,
       depends_on: [T06], title: "Clasificación AI Act, base legal y reglas de uso de los datos",
       points: 2, output: docs/04-cumplimiento.md }
@@ -268,7 +291,8 @@ tasks:
       points: 2, output: docs/10-riesgos-ia.md }
   - { id: T30, story: HU-08, role: developer, task: dependencies, branch: chore/cumplimiento,
       depends_on: [T05], title: "Versiones mínimas y licencias", points: 1,
-      run: "python -m agentic_team.utils.deps project/pyproject.toml" }
+      run: "python -m agentic_team.utils.deps project/pyproject.toml",
+      reuse: [A02] }
   - { id: T31, story: HU-08, role: devops, task: infra_as_code, branch: chore/observabilidad,
       depends_on: [T05], title: "Elastic, Filebeat y Grafana desde plantilla", points: 1,
       template: observability, template_dest: observability }
@@ -320,15 +344,33 @@ tasks:
       points: 3, output: docs/12-inactivos.md, run: "python -m kkbox.inactivity" }
   - { id: T45, story: HU-12, role: ai_evaluator, task: detection_lead_time, branch: feat/deteccion,
       depends_on: [T14], title: "Rendimiento según antelación a la caducidad y meses de historia",
-      points: 2, run: "python -m kkbox.lead_time" }
+      points: 2, run: "python -m kkbox.lead_time",
+      reuse: [A03],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T45" }] }
 
   # ----------------------------------------------------------------- SOM y efecto del descuento
   - { id: T46, story: HU-13, role: ai_engineer, task: som_segments, branch: feat/som,
-      depends_on: [T13], title: "SOM por ventana con historia anterior al corte y regla de perfil poco conocido",
-      points: 5, run: "python -m kkbox.som" }
+      depends_on: [T13], title: "SOM bayesiano (modelo de Valverde y Mira) por ventana, con opción de dos capas por estratos",
+      points: 5, run: "python -m kkbox.som",
+      reuse: [A04, A05],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T46" }] }
   - { id: T47, story: HU-14, role: ai_engineer, task: bayes_treatment_effect, branch: feat/efecto-descuento,
-      depends_on: [T46, T18], title: "Efecto del descuento: jerárquico con prior por vecindad del SOM, a 3, 6 y 12 meses",
-      points: 8, risk: high, run: "python -m kkbox.effect" }
+      depends_on: [T46, T18, T50], title: "Efecto del descuento: jerárquico con prior por vecindad del SOM, a 3, 6 y 12 meses",
+      points: 8, risk: high, run: "python -m kkbox.effect",
+      reuse: [A04, A07],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T47" }] }
   - { id: T48, story: HU-13, role: ai_evaluator, task: unseen_profiles, branch: test/perfiles-nuevos,
       depends_on: [T47], title: "Cobertura en celdas apartadas: vecindad frente a global",
-      points: 2, run: "python -m kkbox.unseen" }
+      points: 2, run: "python -m kkbox.unseen",
+      reuse: [A04],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T48" }] }
+
+  # ----------------------------------------------------------------- reutilización y estructura temporal
+  - { id: T49, story: HU-00, role: software_architect, task: reuse_inventory, branch: docs/activos,
+      depends_on: [T03], title: "Inventario de activos reutilizables (código, modelos y papers propios)",
+      points: 2, output: assets.yaml, run: "python scripts/check_reuse.py" }
+  - { id: T50, story: HU-14, role: ai_evaluator, task: temporal_structure, branch: docs/estructura,
+      depends_on: [T12], title: "Estructura temporal con dbnR para elegir qué ajustar en el efecto del descuento",
+      points: 3, output: docs/14-estructura-temporal.md, run: "python -m kkbox.structure",
+      reuse: [A06],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T50" }] }
