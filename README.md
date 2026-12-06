@@ -30,16 +30,29 @@ Fase de **definición**. Pendiente de aprobación humana antes de empezar la ing
 
 ## Empezar
 
+En WSL (recomendado, con el repositorio en tu home de Linux, no en `/mnt/c`):
+
 ```bash
-pip install -e ".[dev]"                       # instala agentic-dev-team como dependencia
+bash scripts/setup_wsl.sh             # entorno, framework al lado, config y adaptador
+bash scripts/setup_wsl.sh --datos     # además descarga los datos (tus credenciales de Kaggle)
+source .venv/bin/activate && claude   # y dentro: /oleada 4  o  /tarea T05
+```
+
+A mano:
+
+```bash
+git clone https://github.com/gvalverd/agentic-dev-team ../agentic-dev-team
+pip install -e "../agentic-dev-team[dev]" && pip install -e . --no-deps
 python scripts/sync_config.py                 # config/ = framework + tareas del caso
+python scripts/sync_adapter.py                # .claude/ con subagentes y /tarea, /oleada
 agentic --config config plan backlog.yaml --why
 agentic --config config explain backlog.yaml
 agentic --config config run backlog.yaml --mode validate --approvals approvals.yaml
 ```
 
-Para trabajar con Claude Code, instala el adaptador desde el framework:
-`scripts/install_adapter.sh claude-code /ruta/a/kkbox-churn-agents`.
+`.claude/` (subagentes de los doce roles con el catálogo ampliado, comandos `/tarea` y
+`/oleada`, hooks de seguridad y ruff) se genera con `scripts/sync_adapter.py`: no se
+edita a mano.
 
 ## GitHub: issues y Project
 

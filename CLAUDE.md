@@ -8,8 +8,8 @@ Las reglas son las del framework, más tres propias de datos con fechas.
 
 - No programes desde el chat sin una tarea: todo trabajo sale de `backlog.yaml` y tiene
   rol, rama, entregable y validación.
-- Usa el subagente del rol de la tarea (`.claude/agents/`, instalado con
-  `scripts/install_adapter.sh claude-code .` desde el framework). El modelo lo decide el
+- Usa el subagente del rol de la tarea (`.claude/agents/`, generado con
+  `python scripts/sync_adapter.py`). El modelo lo decide el
   enrutador (`agentic --config config plan backlog.yaml --why`).
 - Antes de escribir código nuevo, mira si hay una plantilla o una utilidad sin IA.
 - Una rama por tarea; un worktree por agente cuando trabajan en paralelo.
@@ -19,6 +19,9 @@ Las reglas son las del framework, más tres propias de datos con fechas.
   "Pendiente" (aprobación humana o juez LLM) no es "terminada".
 - No edites `config/*.yaml` a mano: las tareas nuevas van en
   `config/extra/roles.kkbox.yaml` y se regeneran con `python scripts/sync_config.py`.
+
+- Antes de la ingesta (T08, T42), T01 y T02 tienen que estar aprobadas en
+  `approvals.yaml`. Si siguen pendientes, para y avisa.
 
 ## Reglas de este caso
 
