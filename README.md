@@ -41,6 +41,14 @@ agentic --config config run backlog.yaml --mode validate --approvals approvals.y
 Para trabajar con Claude Code, instala el adaptador desde el framework:
 `scripts/install_adapter.sh claude-code /ruta/a/kkbox-churn-agents`.
 
+## GitHub: issues y Project
+
+`scripts/sync_github.py` convierte el backlog en issues (una por historia y una por
+tarea, enlazadas como sub-issues, con nivel, motivos del enrutado y validadores) y en un
+GitHub Project con campos Oleada, Rol, Nivel e Historia. El backlog sigue siendo la
+fuente de verdad: se edita el YAML y se vuelve a sincronizar. La primera vez,
+`bash scripts/publicar_github.sh` crea el repositorio, lo sube y monta el Project.
+
 ## Datos
 
 Los datos de la competición **no están ni estarán en este repositorio**. Para
