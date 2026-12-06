@@ -133,7 +133,8 @@ roles:
             checks:
               - { key: "trained_on_pre_cutoff_only", op: "==", value: true }
               - { key: "sensitive_features_used", op: "==", value: 0 }
-              - { key: "topographic_error", op: "<=", value: 0.10 }          # [provisional]
+              - { key: "topology_preservation", op: ">=", value: 0.5 }       # [provisional]
+              - { key: "topographic_error_reported", op: "==", value: true }
               - { key: "unknown_profile_rule.quantization_error_quantile", op: ">", value: 0 }
       bayes_treatment_effect:
         name: "Efecto observado del descuento: bayesiano jerárquico con prior por vecindad"

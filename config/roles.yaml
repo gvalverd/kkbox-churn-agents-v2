@@ -1,5 +1,5 @@
 # GENERADO por scripts/sync_config.py: no lo edites a mano.
-# Base: roles.yaml de agentic-dev-team. Ampliaciones: config/extra/roles.kkbox.yaml.
+# Base: roles.yaml de agentic-dev-team. Ampliaciones: config/extra/*.yaml.
 
 roles:
   product:
@@ -502,9 +502,12 @@ roles:
           - key: sensitive_features_used
             op: ==
             value: 0
-          - key: topographic_error
-            op: <=
-            value: 0.1
+          - key: topology_preservation
+            op: '>='
+            value: 0.5
+          - key: topographic_error_reported
+            op: ==
+            value: true
           - key: unknown_profile_rule.quantization_error_quantile
             op: '>'
             value: 0

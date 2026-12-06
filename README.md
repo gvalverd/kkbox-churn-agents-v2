@@ -27,7 +27,7 @@ Fase de **definición**. Pendiente de aprobación humana antes de empezar la ing
 | [Backlog](backlog.yaml): 15 historias, 50 tareas, 18 oleadas | T03 | Esquema válido |
 | [ADR 0001: plantilla `ml_panel_temporal`](docs/adr/0001-plantilla-ml-panel-temporal.md) y [borrador de `project.yaml`](docs/project.kkbox.yaml) | T07 | Propuesta |
 | [Tareas nuevas del catálogo](config/extra/roles.kkbox.yaml) | — | 22 tareas: fuga temporal, horizonte, actividad, SOM, efecto del descuento, reutilización... |
-| [Registro de activos reutilizables](assets.yaml) | T49 | 10 activos: 6 se usan, 2 de referencia y 2 descartados |
+| [Registro de activos reutilizables](assets.yaml) | T49 | 11 activos, entre ellos la librería propia `bayes-som` |
 
 ## Empezar
 

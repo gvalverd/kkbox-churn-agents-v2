@@ -44,6 +44,9 @@ python -m pip install -q --upgrade pip
 python -m pip install -q -e "$FRAMEWORK[dev]"
 python -m pip install -q -e . --no-deps
 python -m pip install -q pyyaml duckdb pyarrow polars kaggle
+# Librería del SOM bayesiano (activo A11), si está en la carpeta hermana
+BAYESSOM="$(dirname "$ROOT")/bayes-som/python"
+if [ -d "$BAYESSOM" ]; then python -m pip install -q -e "$BAYESSOM"; else echo "AVISO: no encuentro ../bayes-som (activo A11)"; fi
 
 echo "== 5. Configuración del caso y adaptador de Claude Code"
 python scripts/sync_config.py

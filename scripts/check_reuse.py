@@ -61,9 +61,10 @@ def check_task(tid: str, assets: dict, tasks: dict) -> list[str]:
     cited = tasks[tid].get("reuse", [])
     if not cited:
         return []
-    report = ROOT / "project" / "reports" / "reuse.json"
+    backlog = yaml.safe_load((ROOT / "backlog.yaml").read_text(encoding="utf-8"))
+    report = ROOT / backlog["project_dir"] / "reports" / "reuse.json"
     if not report.exists():
-        return [f"{tid}: falta project/reports/reuse.json con el uso de {', '.join(cited)}"]
+        return [f"{tid}: falta {report.relative_to(ROOT)} con el uso de {', '.join(cited)}"]
     entry = json.loads(report.read_text(encoding="utf-8")).get(tid, {})
     errors = []
     for aid in cited:

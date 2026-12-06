@@ -84,6 +84,23 @@ assets:
       salen de esa carpeta. Si el resultado se publica, se coordina con José Mira.
     tareas: [T46, T47, T48]
 
+  - id: A11
+    nombre: "bayes-som: librería del SOM bayesiano (Python y Scala/Spark)"
+    ubicacion: "Documents/GitHub/bayes-som (repositorio propio, sin publicar todavía)"
+    tipo: codigo
+    lenguaje: python
+    estado: usable
+    propiedad: Gabriel Valverde y José Mira (modelo); licencia pendiente (decisión D2)
+    licencia: pendiente
+    aporta: >
+      BayesSOM y TwoLayerBayesSOM con pertenencia blanda, densidad predictiva (perfil poco
+      conocido), conservación de la topología y node_correlation(), la matriz C(ℓ̂) que
+      T47 usa como prior de vecindad. Implementa la especificación de A04 y A05.
+    integracion: >
+      Dependencia editable desde la carpeta hermana (scripts/setup_wsl.sh la instala si
+      existe). La versión Spark solo hace falta si el panel no cabe en memoria.
+    tareas: [T46, T47, T48]
+
   - id: A05
     nombre: SOM de dos capas por estratos (tesis UCM; Applied Sciences 11, 6241, 2021)
     ubicacion: "Tesis UCM (2023) y paper; el código Scala/Spark no está en el PC"

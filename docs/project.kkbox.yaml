@@ -93,7 +93,8 @@ leakage:
 
 # Segmentos SOM (T46). Se entrena por ventana con historia anterior al corte.
 som:
-  model: bayesian_som            # A04: campo gaussiano sobre el mapa, pertenencia blanda, MCMC
+  model: bayessom.BayesSOM       # A11 (librería bayes-som), modelo A04
+  quality: topology_preservation # el error topográfico se informa, no decide
   layers: [one, two_by_strata]   # A05: se comparan
   grid: [12, 12]                 # [provisional]
   topology: hexagonal

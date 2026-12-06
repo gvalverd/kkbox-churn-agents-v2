@@ -130,7 +130,8 @@ Fuera (explícitamente):
     Valverde y Mira: pesos de los nodos como campo gaussiano cuya correlación decae con la
     distancia en el mapa, pertenencia probabilística a los nodos), entrenado en cada
     ventana con historia anterior al corte, con la opción de dos capas por estratos para
-    que los grupos pequeños no se diluyan. Cada suscriptor se asigna a su celda; un suscriptor nuevo
+    que los grupos pequeños no se diluyan. Se usa la librería `bayes-som` (Python y
+    Scala/Spark), que implementa ese modelo y se publicará aparte. Cada suscriptor se asigna a su celda; un suscriptor nuevo
     también, y si está lejos de su celda (error de cuantización alto) se marca como
     perfil poco conocido y su incertidumbre se amplía.
 17. **RF-17 Efecto del descuento.** Tratamiento: el ciclo **vigente** se pagó por
@@ -259,7 +260,7 @@ bayesiano, y que Kaggle no admita envíos fuera de plazo.
 | Desviación de la ROC-AUC entre meses de prueba | ≤ 0,03 [provisional] | `reports/metrics.json` |
 | Diferencia máxima de calibración por decil | ≤ 0,05 [provisional] | `reports/metrics.json` |
 | Índice de concordancia de la supervivencia | ≥ 0,70 [provisional] | `reports/survival.json` |
-| Error topográfico del SOM | ≤ 0,10 [provisional] | `reports/som.json` |
+| Conservación de la topología del SOM (Spearman entre distancias del mapa y de prototipos) | ≥ 0,5 [provisional] | `reports/som.json` |
 | Recuperación del efecto plantado en datos sintéticos (dentro del intervalo del 90 %) | Sí | tests |
 | Cobertura del intervalo del 90 % en celdas del SOM apartadas | ≥ 0,80 [provisional] | `reports/unseen_profiles.json` |
 | Ahorro frente a la mejor política trivial a 6 meses | > 0 € | `reports/metrics.json` |
