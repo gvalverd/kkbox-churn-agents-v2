@@ -42,6 +42,17 @@ ya con esa forma y la extracción (T40) sea mecánica.
    columna de fecha, regla de la etiqueta, frecuencia y rango de cortes, ventanas de las
    variables, atributos sensibles, supuestos económicos y acciones. Borrador para KKBox
    en [`../project.kkbox.yaml`](../project.kkbox.yaml).
+6. **Actividad agregada fuera de memoria.** Los registros de uso diarios se convierten
+   una vez a Parquet con DuckDB y se agregan por suscriptor y mes; el panel solo ve los
+   agregados, siempre a través de `events_before`.
+7. **Heterogeneidad con estructura: SOM + modelo jerárquico.** `som.py` entrena un mapa
+   por ventana con historia anterior al corte; `effect.py` estima el efecto del
+   tratamiento por celda con un prior correlado por la vecindad del mapa (campo de
+   Markov intrínseco sobre la rejilla), y lo compara con un prior plano y uno global.
+   Un perfil nuevo se proyecta en el mapa; si su error de cuantización supera un
+   cuantil fijado, se marca como poco conocido y su intervalo se amplía. Es la idea del
+   SOM funtorial de la tesis de Gabriel aplicada a decidir: la topología del mapa
+   transporta información entre perfiles parecidos.
 
 | Módulo | En `ml_tabular` | En `ml_panel_temporal` |
 |---|---|---|
@@ -54,8 +65,13 @@ ya con esa forma y la extracción (T40) sea mecánica.
 | `splits.py` | `train_test_split` estratificado | Origen móvil + grupos por cliente |
 | `leakage.py` | (no existe) | Perturbación posterior al corte, canario y medida de la configuración oficial |
 | `train.py` | Validación cruzada estratificada | Métricas por mes de prueba, estabilidad y calibración por mes |
-| `survival.py` | (no existe) | Riesgo por ciclo de renovación (tiempo discreto) y Cox como referencia |
-| `ltv.py`, `decision.py`, `uplift.py` | Cuota fija | Importe pagado y duración del plan; renovación automática aparte |
+| `survival.py` | (no existe) | Tiempo discreto por ciclo con tres desenlaces (renueva, vuelve tras hueco, se pierde) y Cox como referencia |
+| `activity.py` | (no existe) | Registros de uso a Parquet y agregados mensuales con DuckDB |
+| `horizon.py` | (no existe) | Cohortes de caducidad, curva de regreso y comparación de horizontes |
+| `som.py` | (no existe) | Mapa por ventana, asignación de celdas y regla de perfil poco conocido |
+| `effect.py` | (no existe) | Efecto del tratamiento observado: jerárquico con prior por vecindad, varios horizontes, sensibilidad |
+| `lead_time.py`, `inactivity.py` | (no existe) | Antelación e historia necesarias; estudio de inactivos que pagan |
+| `ltv.py`, `decision.py`, `uplift.py` | Cuota fija | Valor con la supervivencia por ciclo; decisión con la distribución a posteriori; acciones no observadas simuladas |
 | `api.py`, `mcp_server.py`, `schema.py`, `service.py`, `perf.py`, `compliance.py` | Igual | Igual, con el contrato nuevo |
 
 Tests que trae la plantilla (con un panel sintético de 2.000 suscriptores y 24 meses
@@ -68,7 +84,12 @@ generado por `conftest.py`, sin datos reales):
   plantada en una variable de verdad también.
 - `test_model_*`: la partición nunca entrena con etiquetas sin resolver ni mezcla
   clientes en el ajuste interno.
-- `test_survival_*`: censura correcta al final de los datos.
+- `test_survival_*`: censura correcta al final de los datos y regresos tras hueco.
+- `test_logs_*`: agregados mensuales y corrección de valores imposibles.
+- `test_som_*`: el mapa no ve variables posteriores al corte ni atributos sensibles.
+- `test_effect_*`: el tratamiento nunca sale de la transacción de renovación y el
+  modelo recupera un efecto plantado en datos sintéticos.
+- `test_unseen_*`: celdas apartadas predichas solo con sus vecinas.
 - Los de contrato, MCP, adversarios y rendimiento, heredados de `ml_tabular`.
 
 ## Alternativas
@@ -83,7 +104,15 @@ generado por `conftest.py`, sin datos reales):
 3. **Escribir ya la plantilla y generar el proyecto desde ella.** Contradice la regla
    del framework y obligaría a corregir la plantilla con cada sorpresa de los datos.
    Descartada: primero el proyecto, luego la extracción.
-4. **Un tipo de validador `temporal_leakage` en el framework.** Más legible en
+4. **k-means y un prior distinto fijado a mano por grupo** en vez de SOM y modelo
+   jerárquico. Más simple, pero los grupos no tienen vecindad (una celda con pocos
+   datos solo puede tomar de la media global) y los priors a mano usan los datos dos
+   veces o meten opinión sin contrastar. Se usa como referencia (prior global) en la
+   comparación.
+5. **Proceso gaussiano o bosque causal directamente sobre las variables**, sin mapa.
+   Potente, pero menos interpretable para negocio y más caro con millones de filas;
+   queda como comparación opcional si el tiempo lo permite.
+6. **Un tipo de validador `temporal_leakage` en el framework.** Más legible en
    `roles.yaml`, pero acopla el framework a una forma concreta de panel. Por ahora,
    `command` + `metric_threshold`; si un segundo caso con fechas repite el patrón, se
    propone en el mismo pull request que la plantilla (T41).
@@ -93,7 +122,8 @@ generado por `conftest.py`, sin datos reales):
 - Positivas: la fuga se prueba en cada CI con datos sintéticos; el siguiente caso con
   fechas (por ejemplo, una competición activa) empieza desde la plantilla; las tareas
   nuevas de `config/extra/roles.kkbox.yaml` pasan de agente a plantilla.
-- Negativas: el panel multiplica filas (un suscriptor aparece en cada mes en que
+- Negativas: el modelo bayesiano jerárquico es caro con millones de filas: se ajusta
+  sobre muestras estratificadas por mes y celda, y se dice el tamaño. El panel multiplica filas (un suscriptor aparece en cada mes en que
   caduca) y el cálculo por cortes es más lento que una foto fija; hace falta Parquet y un
   motor por columnas. La puerta única obliga a reescribir cualquier variable "rápida"
   que lea los datos por su cuenta.
