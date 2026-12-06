@@ -1,0 +1,29 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  definicion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar framework y caso
+        run: pip install -e ".[dev]"
+      - name: Lint
+        run: ruff check scripts
+      - name: config/ al día con el framework
+        run: python scripts/sync_config.py --check
+      - name: Enrutado del backlog
+        run: agentic --config config plan backlog.yaml --why
+      # Ampliar la lista de --only a medida que se cierren tareas que no dependen de datos.
+      - name: Validación de la definición
+        run: >
+          agentic --config config run backlog.yaml --mode validate --only T01,T02,T03,T07
+          --approvals approvals.yaml --log runs/ci.jsonl --strict

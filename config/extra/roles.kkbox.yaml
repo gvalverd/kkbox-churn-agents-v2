@@ -1,0 +1,198 @@
+# Tareas nuevas que el caso KKBox añade al catálogo de agentic-dev-team.
+# scripts/sync_config.py las fusiona con el roles.yaml del framework y escribe config/roles.yaml.
+#
+# Por qué hacen falta: Telco era una foto fija. Con fechas aparecen trabajos que no
+# existían (etiqueta derivada de transacciones, panel por cortes, control de fuga
+# temporal, validación por ventana deslizante, supervivencia) y la primera vez se hacen
+# con agentes; cuando funcionen, se extraen a la plantilla ml_panel_temporal (T40) y
+# pasan a nivel `template`, igual que ml_tabular salió del caso Telco.
+#
+# Los umbrales marcados [provisional] se fijan antes de ver los datos y se aprueban con
+# el documento funcional (T01), que aprueba una persona; cambiarlos después de ver
+# resultados queda registrado en Git y se explica en el informe.
+
+roles:
+
+  product:
+    tasks:
+      publication_narrative_temporal:
+        name: "Narrativa de una publicación con datos con fechas"
+        tier: medium
+        executor: llm
+        validators:
+          - type: markdown_sections
+            path: "{output}"
+            sections: ["Predicting is not deciding", "Time leaks", "Validating over time",
+                       "Calibration", "Survival", "decision", "team of agents", "Limitations"]
+          - type: llm_judge
+            path: "{output}"
+            rubric: rubrics/publicacion.yaml
+            min_score: 4
+          - type: human_approval
+            item: "{id}"
+
+  data_engineer:
+    tasks:
+      ingest_temporal:
+        name: "Ingesta de ficheros grandes con fechas (CSV a Parquet, contrato y rangos)"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k ingest"
+          - type: metric_threshold
+            path: "{project_dir}/reports/data_quality.json"
+            checks:
+              - { key: "files_loaded", op: ">=", value: 3 }
+              - { key: "transactions.date_max", op: ">=", value: 20170331 }
+              - { key: "transactions.duplicate_rows_after_clean", op: "==", value: 0 }
+              - { key: "members.duplicate_ids", op: "==", value: 0 }
+      label_from_transactions:
+        name: "Etiqueta de baja derivada de las transacciones (regla oficial de 30 días)"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k label"
+          - type: metric_threshold
+            path: "{project_dir}/reports/labels.json"
+            checks:
+              - { key: "agreement_with_train_v2", op: ">=", value: 0.90 }   # [provisional]
+              - { key: "expiry_months", op: ">=", value: 12 }
+      temporal_panel:
+        name: "Panel por cortes mensuales con variables calculadas antes del corte"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k panel"
+          - type: metric_threshold
+            path: "{project_dir}/reports/panel.json"
+            checks:
+              - { key: "n_cutoffs", op: ">=", value: 12 }
+              - { key: "events_after_cutoff_used", op: "==", value: 0 }
+              - { key: "rows_without_label", op: "==", value: 0 }
+
+  ai_engineer:
+    tasks:
+      train_temporal:
+        name: "Entrenar con validación temporal (ventana deslizante y grupos por cliente)"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k model"
+          - type: metric_threshold
+            path: "{project_dir}/reports/metrics.json"
+            checks:
+              - { key: "validation.scheme", op: "==", value: "rolling_origin" }
+              - { key: "validation.grouped_by_customer", op: "==", value: true }
+              - { key: "validation.labels_resolved_before_test_cutoff", op: "==", value: true }
+              - { key: "logloss_improvement_over_baseline", op: ">=", value: 0.20 }  # [provisional]
+              - { key: "best.backtest_roc_auc_std", op: "<=", value: 0.03 }          # [provisional]
+      survival:
+        name: "Modelo de supervivencia como comparación"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k survival"
+          - type: metric_threshold
+            path: "{project_dir}/reports/survival.json"
+            checks:
+              - { key: "compared_with_classifier", op: "==", value: true }
+              - { key: "same_backtest_as_classifier", op: "==", value: true }
+              - { key: "c_index", op: ">=", value: 0.70 }                            # [provisional]
+
+  ai_evaluator:
+    tasks:
+      temporal_leakage:
+        name: "Control de fuga temporal (perturbación posterior al corte y canario)"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k leakage"
+          - type: metric_threshold
+            path: "{project_dir}/reports/leakage.json"
+            checks:
+              - { key: "perturbation.features_changed", op: "==", value: 0 }
+              - { key: "canary.detected", op: "==", value: true }
+              - { key: "inner_cv.customer_overlap", op: "==", value: 0 }
+              - { key: "official_setup.measured", op: "==", value: true }
+      evals_temporal:
+        name: "Calibración por mes, estabilidad en el tiempo y coste de la decisión"
+        tier: medium
+        executor: llm
+        validators:
+          - type: metric_threshold
+            path: "{project_dir}/reports/metrics.json"
+            checks:
+              - { key: "calibration_max_gap", op: "<=", value: 0.05 }                # [provisional]
+              - { key: "stability.roc_auc_drop_last_vs_first", op: "<=", value: 0.05 }  # [provisional]
+              - { key: "decision.saving_vs_best_naive", op: ">", value: 0 }
+
+  developer:
+    tasks:
+      notebook_temporal:
+        name: "Notebook generado desde el código (caso con fechas)"
+        tier: none
+        executor: util:build_notebook
+        validators:
+          - type: command
+            run: "python kaggle/check_notebook.py"
+          - type: metric_threshold
+            path: "{project_dir}/reports/kaggle_check.json"
+            checks:
+              - { key: "error_outputs", op: "==", value: 0 }
+              - { key: "max_abs_diff", op: "<=", value: 0.001 }
+
+  devops:
+    tasks:
+      kaggle_submission:
+        name: "Envío fuera de plazo a la competición (no puntúa en la clasificación)"
+        tier: none
+        executor: util:kaggle_submit
+        validators:
+          - type: command
+            run: "python -m kkbox.submission --check"
+          - type: regex_absent
+            root: "{output}"
+            patterns: ["\"key\"\\s*:\\s*\"[0-9a-f]{32}\"", "KAGGLE_KEY\\s*="]
+          - type: human_approval
+            item: "{id}"
+
+      publish_kaggle_temporal:
+        name: "Publicar el notebook en Kaggle (privado primero)"
+        tier: none
+        executor: util:kaggle_push
+        validators:
+          - type: file_exists
+            paths: ["{output}/kernel-metadata.json",
+                    "{output}/predicting-is-not-deciding-over-time.ipynb"]
+          - type: regex_absent
+            root: "{output}"
+            patterns: ["\"key\"\\s*:\\s*\"[0-9a-f]{32}\"", "KAGGLE_KEY\\s*="]
+          - type: human_approval
+            item: "{id}"
+
+  software_architect:
+    tasks:
+      extract_template:
+        name: "Extraer una plantilla de un proyecto que ya funciona"
+        tier: none
+        executor: util:make_template
+        validators:
+          - type: command
+            run: "python scripts/check_template.py ml_panel_temporal"
+          - type: file_exists
+            paths: ["templates/ml_panel_temporal/project.yaml.j2"]
+      upstream_template:
+        name: "Proponer la plantilla al framework (pull request)"
+        tier: human
+        executor: human
+        validators:
+          - type: file_exists
+            paths: ["{output}"]
+          - type: human_approval
+            item: "{id}"
