@@ -1,0 +1,265 @@
+# Backlog del caso KKBox. Generado por el agente de producto (nivel medium) desde
+# docs/02-historias-de-usuario.md y validado con `backlog_schema`.
+# Mismo esquema que examples/churn de agentic-dev-team; las tareas nuevas del catálogo
+# están en config/extra/roles.kkbox.yaml.
+#
+#   python scripts/sync_config.py
+#   agentic --config config plan backlog.yaml --why      oleadas y motivos del enrutado
+#   agentic --config config branches backlog.yaml        ramas por oleada
+#   agentic --config config run backlog.yaml --mode validate --approvals approvals.yaml
+
+project: kkbox
+project_dir: project
+base_branch: main
+
+stories:
+  - id: HU-00
+    title: Definición del proyecto
+    as_a: responsable de negocio
+    i_want: un proyecto definido y aprobado, con los umbrales fijados antes de ver los datos
+    so_that: el equipo trabaje sobre lo acordado y nadie mueva la meta después
+    points: 3
+    acceptance:
+      - "Dado el brief, cuando el agente de producto genera el documento funcional, entonces tiene todas las secciones obligatorias y los umbrales marcados como provisionales"
+      - "Dado el documento funcional, cuando una persona lo revisa, entonces su aprobación queda registrada en approvals.yaml antes de empezar la ingesta"
+  - id: HU-01
+    title: Datos con fechas fiables
+    as_a: analista de retención
+    i_want: socios y transacciones cargados con contrato y rangos de fechas comprobados
+    so_that: pueda confiar en la historia de cada suscriptor
+    points: 5
+    acceptance:
+      - "Dados members_v3, transactions y transactions_v2, cuando se ejecuta la ingesta, entonces se cargan los tres en Parquet con su contrato de columnas y el informe da filas, duplicados y fecha mínima y máxima de cada uno"
+      - "Dadas transacciones duplicadas exactas, cuando se limpia, entonces no queda ninguna y el informe dice cuántas se quitaron"
+      - "Dada una edad fuera de 1 a 100, cuando se limpia, entonces se marca como desconocida y no se usa en el modelo"
+  - id: HU-02
+    title: Etiqueta de no renovación contrastada
+    as_a: científico de datos
+    i_want: la etiqueta de baja derivada de las transacciones con la regla oficial de 30 días
+    so_that: tenga etiquetas para todos los meses y no solo para los dos que da la competición
+    points: 5
+    acceptance:
+      - "Dado un suscriptor que caduca el día d, cuando no hay transacción que renueve entre d y d+30, entonces la etiqueta es baja; y cuando la hay, es renovación"
+      - "Dadas las etiquetas oficiales de train_v2, cuando se comparan con las derivadas, entonces la concordancia es al menos 0,90 y el informe clasifica los desacuerdos por causa"
+  - id: HU-03
+    title: Panel por cortes sin fuga temporal
+    as_a: responsable del equipo de datos
+    i_want: un panel mensual cuyas variables solo usen lo ocurrido antes de cada corte
+    so_that: la métrica que vea hoy sea la que obtenga el mes que viene
+    points: 8
+    acceptance:
+      - "Dado un corte c, cuando se construye el panel, entonces entran solo los suscriptores cuya última caducidad conocida en c cae en el mes que empieza en c, y todas sus variables usan eventos con fecha anterior a c"
+      - "Dados los eventos posteriores a cada corte, cuando se alteran o se borran al azar, entonces ninguna variable del panel cambia"
+      - "Dada una variable canario construida con la fecha de renovación, cuando se pasa el control de fuga, entonces se detecta y el control falla"
+      - "Dada la configuración oficial de la competición, cuando se compara con el corte honesto, entonces el informe da la diferencia de métrica entre ambas"
+  - id: HU-04
+    title: Riesgo validado en el tiempo
+    as_a: responsable de retención
+    i_want: una probabilidad de no renovar validada en meses que el modelo no ha visto
+    so_that: pueda planificar con números que se mantienen
+    points: 8
+    acceptance:
+      - "Dado un mes de prueba, cuando se entrena, entonces solo se usan filas cuya etiqueta estaba resuelta antes del corte de ese mes"
+      - "Dada la ventana de entrenamiento, cuando se ajustan hiperparámetros, entonces ningún suscriptor está a la vez en una partición de ajuste y en la de comprobación"
+      - "Dados los meses de prueba, cuando se compara con la tasa histórica por plan, entonces el log loss mejora al menos un 20 % y la ROC-AUC varía como mucho 0,03 entre meses"
+      - "Dados los deciles de probabilidad de cada mes de prueba, cuando se comparan con la tasa real, entonces la diferencia máxima no supera 0,05"
+  - id: HU-05
+    title: Supervivencia como comparación
+    as_a: científico de datos
+    i_want: un modelo de tiempo hasta la baja evaluado en la misma partición temporal
+    so_that: sepa si modelar el ciclo de renovación aporta frente al clasificador
+    points: 5
+    acceptance:
+      - "Dados los mismos meses de prueba que el clasificador, cuando se evalúa el modelo de supervivencia, entonces el informe da índice de concordancia, Brier a 30 días y la comparación con el clasificador"
+      - "Dado un suscriptor sin renovación observada al final de los datos, cuando se construye el conjunto de supervivencia, entonces se trata como censurado y no como baja"
+  - id: HU-06
+    title: Acción y momento por suscriptor
+    as_a: responsable de retención
+    i_want: qué acción tomar con cada suscriptor que caduca, si alguna, según su valor y el efecto esperado
+    so_that: no gaste en quien renueva igual ni en quien se va igual, ni despierte a quien renueva solo
+    points: 8
+    acceptance:
+      - "Dados el valor de cada suscriptor y los efectos del experimento simulado, cuando se elige la acción, entonces la política da más valor que no hacer nada, que actuar con todos y que actuar con los de más riesgo"
+      - "Dados los suscriptores con renovación automática, cuando se aplica la política, entonces no se les contacta salvo que el efecto estimado compense el coste"
+      - "Dada cualquier política, cuando se aplica, entonces nadie recibe un precio distinto ni menos que el servicio estándar"
+      - "Dados los resultados simulados, cuando se muestran en informes o notebook, entonces llevan la marca SIMULADO"
+  - id: HU-07
+    title: Servicio para CRM y asistentes
+    as_a: equipo de CRM
+    i_want: una API y una herramienta MCP que devuelvan riesgo, valor y acción
+    so_that: podamos integrarlo en sistemas y asistentes
+    points: 3
+    acceptance:
+      - "Dado un suscriptor válido, cuando se llama a /predict, entonces se devuelve una probabilidad entre 0 y 1, el valor esperado y la acción"
+      - "Dado un campo desconocido o un valor fuera de contrato, cuando se llama a /predict, entonces se responde 422 sin puntuar"
+  - id: HU-08
+    title: Cumplimiento y operación
+    as_a: delegado de protección de datos
+    i_want: que el modelo no use edad ni género y que los riesgos estén analizados
+    so_that: se cumplan RGPD, AI Act y las reglas de uso de los datos
+    points: 3
+    acceptance:
+      - "Dado el modelo guardado, cuando se inspeccionan sus variables, entonces no incluye bd, gender, msno ni la etiqueta"
+      - "Dado el repositorio, cuando se ejecuta la CI, entonces pasan ruff con reglas de seguridad, los tests y la comprobación de config, y no hay datos ni secretos"
+  - id: HU-09
+    title: Publicación en Kaggle
+    as_a: autor del caso
+    i_want: un envío fuera de plazo y un notebook centrado en fuga temporal, validación y decisión
+    so_that: la comunidad vea qué cambia cuando los datos tienen fechas
+    points: 5
+    acceptance:
+      - "Dado el conjunto de prueba de abril de 2017, cuando se genera el envío, entonces tiene una fila por suscriptor de sample_submission_v2 y probabilidades entre 0 y 1"
+      - "Dado el notebook generado, cuando se ejecuta de principio a fin, entonces no hay errores y sus métricas coinciden con reports/metrics.json con diferencia máxima 0,001"
+      - "Dado el metadata, cuando se sube a Kaggle, entonces el notebook es privado hasta que una persona apruebe hacerlo público"
+  - id: HU-10
+    title: Plantilla reutilizable
+    as_a: autor del framework
+    i_want: la plantilla ml_panel_temporal extraída de este proyecto cuando funcione
+    so_that: el siguiente caso con fechas empiece desde ella y no desde cero
+    points: 3
+    acceptance:
+      - "Dado el proyecto con los tests en verde, cuando se extrae la plantilla y se genera un proyecto nuevo desde ella, entonces sus tests pasan con datos sintéticos"
+      - "Dada la plantilla, cuando se propone a agentic-dev-team, entonces hay un pull request con la aprobación de una persona"
+
+tasks:
+  # ----------------------------------------------------------------- definición
+  - { id: T01, story: HU-00, role: product, task: functional_doc, branch: docs/definicion,
+      title: "Documento funcional desde el brief", points: 3,
+      output: docs/01-documento-funcional.md }
+  - { id: T02, story: HU-00, role: product, task: user_stories, branch: docs/definicion,
+      depends_on: [T01], title: "Historias con criterios Dado/Cuando/Entonces", points: 3,
+      output: docs/02-historias-de-usuario.md }
+  - { id: T03, story: HU-00, role: product, task: backlog, branch: docs/definicion,
+      depends_on: [T02], title: "Desglose en tareas con rol, rama y dependencias", points: 2,
+      output: backlog.yaml }
+  - { id: T04, story: HU-00, role: manager, task: forecast, branch: docs/definicion,
+      depends_on: [T03], title: "Previsión de plazo (Monte Carlo)", points: 1,
+      output: project/reports/forecast.json,
+      run: "python -m agentic_team.forecast --backlog backlog.yaml --history history.yaml --planned-days 15 --out project/reports/forecast.json" }
+
+  # ----------------------------------------------------------------- arquitectura
+  - { id: T05, story: HU-01, role: software_architect, task: choose_template, branch: chore/plantilla,
+      depends_on: [T03], title: "Aplicar ml_tabular como base (API, MCP, tests, observabilidad)",
+      template: ml_tabular, points: 1 }
+  - { id: T06, story: HU-01, role: data_architect, task: data_model, branch: docs/modelo-datos,
+      depends_on: [T03], title: "Diccionario, claves temporales y datos sensibles", points: 3,
+      output: docs/03-modelo-de-datos.md }
+  - { id: T07, story: HU-03, role: software_architect, task: adr, branch: docs/adr,
+      depends_on: [T03], title: "ADR: de ml_tabular a ml_panel_temporal", points: 2,
+      output: docs/adr/0001-plantilla-ml-panel-temporal.md }
+
+  # ----------------------------------------------------------------- datos y etiqueta
+  - { id: T08, story: HU-01, role: data_engineer, task: ingest_temporal, branch: feat/datos,
+      depends_on: [T05, T06], title: "CSV a Parquet con contrato y rangos de fechas", points: 3,
+      run: "python -m kkbox.data" }
+  - { id: T09, story: HU-01, role: data_engineer, task: validate_clean, branch: feat/datos,
+      depends_on: [T08], title: "Duplicados, edades imposibles e informe de calidad", points: 2,
+      run: "python -m kkbox.quality" }
+  - { id: T10, story: HU-02, role: data_engineer, task: label_from_transactions, branch: feat/etiqueta,
+      depends_on: [T09], title: "Etiqueta de 30 días y contraste con train y train_v2", points: 5,
+      risk: high, run: "python -m kkbox.labels" }
+
+  # ----------------------------------------------------------------- panel y fuga
+  - { id: T11, story: HU-03, role: qa, task: define_tests, branch: test/criterios,
+      depends_on: [T05, T07], title: "Tests desde los criterios con un panel sintético y fugas plantadas",
+      points: 3 }
+  - { id: T12, story: HU-03, role: data_engineer, task: temporal_panel, branch: feat/panel,
+      depends_on: [T10, T11], title: "Cortes mensuales y variables antes del corte", points: 5,
+      run: "python -m kkbox.panel" }
+  - { id: T13, story: HU-03, role: ai_evaluator, task: temporal_leakage, branch: test/fuga,
+      depends_on: [T12], title: "Perturbación, canario y medida de la configuración oficial",
+      points: 3, run: "python -m kkbox.leakage" }
+
+  # ----------------------------------------------------------------- modelo
+  - { id: T14, story: HU-04, role: ai_engineer, task: train_temporal, branch: feat/modelo,
+      depends_on: [T13], title: "Tasa histórica, logística y gradient boosting en ventana deslizante",
+      points: 5, risk: medium, run: "python -m kkbox.train" }
+  - { id: T15, story: HU-04, role: ai_evaluator, task: evals_temporal, branch: feat/modelo,
+      depends_on: [T14, T20], title: "Calibración por mes, estabilidad y coste de la decisión",
+      points: 2 }
+  - { id: T16, story: HU-06, role: manager, task: functional_risk, branch: docs/riesgos,
+      depends_on: [T15], title: "Riesgos funcionales de la decisión con fechas", points: 1,
+      output: docs/riesgo-funcional.md }
+  - { id: T17, story: HU-04, role: reviewer_security, task: refactor_detection, branch: review/refactor,
+      depends_on: [T14], title: "Informe de complejidad", points: 1,
+      run: "python -m agentic_team.utils.complexity project/src --out project/reports/complexity.json" }
+  - { id: T18, story: HU-05, role: ai_engineer, task: survival, branch: feat/supervivencia,
+      depends_on: [T13], title: "Riesgo por ciclo de renovación y comparación con el clasificador",
+      points: 5, run: "python -m kkbox.survival" }
+
+  # ----------------------------------------------------------------- valor y acciones
+  - { id: T19, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
+      depends_on: [T14], title: "Valor del suscriptor con importe, duración del plan y riesgo por ciclo",
+      points: 3 }
+  - { id: T20, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
+      depends_on: [T19], title: "Regla de acción por valor esperado, con la renovación automática aparte",
+      points: 3 }
+  - { id: T21, story: HU-06, role: ai_engineer, task: uplift, branch: feat/uplift,
+      depends_on: [T20], title: "Experimento SIMULADO, aprendices de uplift y política por suscriptor",
+      points: 5, run: "python -m kkbox.uplift" }
+  - { id: T22, story: HU-06, role: ai_evaluator, task: experiment_design, branch: feat/uplift,
+      depends_on: [T21], title: "Diseño del experimento aleatorio real por mes de caducidad",
+      points: 2, output: docs/09-diseno-experimento.md }
+
+  # ----------------------------------------------------------------- servicio
+  - { id: T23, story: HU-07, role: software_architect, task: api_contract, branch: feat/api,
+      depends_on: [T20], title: "Contrato Pydantic y API con riesgo, valor y acción", points: 2 }
+  - { id: T24, story: HU-07, role: ai_engineer, task: prompts_mcp, branch: feat/mcp,
+      depends_on: [T23], title: "Herramienta MCP de riesgo y acción", points: 1 }
+  - { id: T25, story: HU-07, role: ai_evaluator, task: red_teaming, branch: test/adversarial,
+      depends_on: [T23], title: "Entradas fuera de contrato e inyección", points: 1 }
+  - { id: T26, story: HU-07, role: reviewer_security, task: security_risk, branch: review/seguridad,
+      depends_on: [T23, T24], title: "Reglas de seguridad y búsqueda de secretos", points: 1,
+      risk: high, touches: [src/kkbox/api.py, src/kkbox/mcp_server.py] }
+
+  # ----------------------------------------------------------------- cumplimiento y operación
+  - { id: T27, story: HU-08, role: compliance, task: personal_data, branch: chore/cumplimiento,
+      depends_on: [T14], title: "Edad, género e identificador fuera del modelo guardado", points: 1,
+      run: "python -m kkbox.compliance" }
+  - { id: T28, story: HU-08, role: compliance, task: ai_act_gdpr, branch: chore/cumplimiento,
+      depends_on: [T06], title: "Clasificación AI Act, base legal y reglas de uso de los datos",
+      points: 2, output: docs/04-cumplimiento.md }
+  - { id: T29, story: HU-08, role: compliance, task: ai_risk, branch: chore/cumplimiento,
+      depends_on: [T21], title: "Riesgos de IA con la guía basada en el MIT AI Incident Tracker",
+      points: 2, output: docs/10-riesgos-ia.md }
+  - { id: T30, story: HU-08, role: developer, task: dependencies, branch: chore/cumplimiento,
+      depends_on: [T05], title: "Versiones mínimas y licencias", points: 1,
+      run: "python -m agentic_team.utils.deps project/pyproject.toml" }
+  - { id: T31, story: HU-08, role: devops, task: infra_as_code, branch: chore/observabilidad,
+      depends_on: [T05], title: "Elastic, Filebeat y Grafana desde plantilla", points: 1,
+      template: observability, template_dest: observability }
+  - { id: T32, story: HU-08, role: qa, task: run_tests, branch: test/criterios,
+      depends_on: [T11, T13, T18, T24, T25], title: "Suite completa del proyecto", points: 1,
+      run: "python -m pytest project/tests -q" }
+  - { id: T33, story: HU-08, role: devops, task: commits_ci, branch: chore/ci,
+      depends_on: [T26, T32], title: "Commits convencionales y CI", points: 1,
+      commit_range: all }
+  - { id: T34, story: HU-08, role: manager, task: docs_comms, branch: docs/estado,
+      depends_on: [T33], title: "Informe de estado para negocio", points: 1,
+      output: docs/05-estado.md }
+
+  # ----------------------------------------------------------------- publicación
+  - { id: T35, story: HU-09, role: product, task: publication_narrative_temporal, branch: feat/kaggle,
+      depends_on: [T15, T18, T22, T27, T29], title: "Narrativa: predecir no es decidir, ahora con el tiempo",
+      points: 2, output: kaggle/narrative.md }
+  - { id: T36, story: HU-09, role: developer, task: notebook_temporal, branch: feat/kaggle,
+      depends_on: [T35], title: "Notebook autocontenido generado desde el código", points: 2,
+      run: "python kaggle/build_notebook.py" }
+  - { id: T37, story: HU-09, role: compliance, task: license_attribution, branch: feat/kaggle,
+      depends_on: [T35], title: "Reglas de la competición, licencia y atribución", points: 1,
+      output: kaggle/README.md }
+  - { id: T38, story: HU-09, role: devops, task: kaggle_submission, branch: feat/kaggle,
+      depends_on: [T14, T37], title: "Envío fuera de plazo (lo lanza Gabriel con su CLI)", points: 1,
+      output: kaggle/submission,
+      run: "kaggle competitions submit -c kkbox-churn-prediction-challenge -f kaggle/submission/submission.csv.gz -m T38" }
+  - { id: T39, story: HU-09, role: devops, task: publish_kaggle_temporal, branch: feat/kaggle,
+      depends_on: [T36, T37], title: "Subida privada del notebook con la CLI de Kaggle", points: 1,
+      output: kaggle, run: "kaggle kernels push -p kaggle" }
+
+  # ----------------------------------------------------------------- plantilla
+  - { id: T40, story: HU-10, role: software_architect, task: extract_template, branch: chore/plantilla-temporal,
+      depends_on: [T32], title: "Extraer ml_panel_temporal del proyecto en verde", points: 2,
+      run: "python scripts/make_template.py --name ml_panel_temporal --package kkbox" }
+  - { id: T41, story: HU-10, role: software_architect, task: upstream_template, branch: chore/plantilla-temporal,
+      depends_on: [T40], title: "Pull request de la plantilla a agentic-dev-team", points: 1,
+      output: docs/pr-plantilla-ml-panel-temporal.md }
