@@ -24,9 +24,10 @@ Fase de **definición**. Pendiente de aprobación humana antes de empezar la ing
 | [Petición de negocio](00-brief.md) | — | Inventada para el caso, marcada como tal |
 | [Documento funcional](docs/01-documento-funcional.md) | T01 | Pendiente de aprobación |
 | [Historias de usuario](docs/02-historias-de-usuario.md) | T02 | Pendiente de aprobación |
-| [Backlog](backlog.yaml): 15 historias, 48 tareas, 17 oleadas | T03 | Esquema válido |
+| [Backlog](backlog.yaml): 15 historias, 50 tareas, 18 oleadas | T03 | Esquema válido |
 | [ADR 0001: plantilla `ml_panel_temporal`](docs/adr/0001-plantilla-ml-panel-temporal.md) y [borrador de `project.yaml`](docs/project.kkbox.yaml) | T07 | Propuesta |
-| [Tareas nuevas del catálogo](config/extra/roles.kkbox.yaml) | — | 20 tareas: fuga temporal, horizonte, actividad, SOM, efecto del descuento... |
+| [Tareas nuevas del catálogo](config/extra/roles.kkbox.yaml) | — | 22 tareas: fuga temporal, horizonte, actividad, SOM, efecto del descuento, reutilización... |
+| [Registro de activos reutilizables](assets.yaml) | T49 | 10 activos: 6 se usan, 2 de referencia y 2 descartados |
 
 ## Empezar
 

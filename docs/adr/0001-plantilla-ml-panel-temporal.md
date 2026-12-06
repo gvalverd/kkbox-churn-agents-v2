@@ -49,6 +49,11 @@ ya con esa forma y la extracción (T40) sea mecánica.
    por ventana con historia anterior al corte; `effect.py` estima el efecto del
    tratamiento por celda con un prior correlado por la vecindad del mapa (campo de
    Markov intrínseco sobre la rejilla), y lo compara con un prior plano y uno global.
+   El mapa no es un SOM de Kohonen genérico: es el modelo bayesiano del borrador de
+   Valverde y Mira (activo A04), con los pesos de los nodos como campo gaussiano cuya
+   correlación decae con la distancia en el mapa. Su código R no ejecuta, así que se
+   reimplementa la especificación en Python; los datos de pacientes de ese repositorio
+   no se tocan.
    Un perfil nuevo se proyecta en el mapa; si su error de cuantización supera un
    cuantil fijado, se marca como poco conocido y su intervalo se amplía. Es la idea del
    SOM funtorial de la tesis de Gabriel aplicada a decidir: la topología del mapa
@@ -71,7 +76,8 @@ ya con esa forma y la extracción (T40) sea mecánica.
 | `som.py` | (no existe) | Mapa por ventana, asignación de celdas y regla de perfil poco conocido |
 | `effect.py` | (no existe) | Efecto del tratamiento observado: jerárquico con prior por vecindad, varios horizontes, sensibilidad |
 | `lead_time.py`, `inactivity.py` | (no existe) | Antelación e historia necesarias; estudio de inactivos que pagan |
-| `ltv.py`, `decision.py`, `uplift.py` | Cuota fija | Valor con la supervivencia por ciclo; decisión con la distribución a posteriori; acciones no observadas simuladas |
+| `ltv.py`, `decision.py`, `uplift.py` | Cuota fija | Se extienden los de Telco (A01): valor con la supervivencia por ciclo; umbral de coste de `agents-under-uncertainty` (A03); acciones no observadas simuladas |
+| `structure.py` | (no existe) | Llama a `dbnR` (A06) con Rscript sobre agregados exportados: estructura temporal como hipótesis para el ajuste |
 | `api.py`, `mcp_server.py`, `schema.py`, `service.py`, `perf.py`, `compliance.py` | Igual | Igual, con el contrato nuevo |
 
 Tests que trae la plantilla (con un panel sintético de 2.000 suscriptores y 24 meses
