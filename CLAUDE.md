@@ -1,7 +1,7 @@
 # CLAUDE.md: cómo trabaja el equipo en este repositorio
 
 Este repositorio resuelve el caso KKBox con el equipo de
-[agentic-dev-team](https://github.com/gvalverd/agentic-dev-team), instalado como dependencia.
+[agentic-dev-team](https://github.com/gvalverd/agentic-dev-team), instalado al lado en modo editable (`scripts/setup_wsl.sh`).
 Las reglas son las del framework, más tres propias de datos con fechas.
 
 ## Reglas del framework
@@ -19,7 +19,6 @@ Las reglas son las del framework, más tres propias de datos con fechas.
   "Pendiente" (aprobación humana o juez LLM) no es "terminada".
 - No edites `config/*.yaml` a mano: las tareas nuevas van en
   `config/extra/roles.kkbox.yaml` y se regeneran con `python scripts/sync_config.py`.
-
 - Antes de la ingesta (T08, T42), T01 y T02 tienen que estar aprobadas en
   `approvals.yaml`. Si siguen pendientes, para y avisa.
 
