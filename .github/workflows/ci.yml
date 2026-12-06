@@ -20,6 +20,8 @@ jobs:
         run: ruff check scripts
       - name: config/ al día con el framework
         run: python scripts/sync_config.py --check
+      - name: Historias al día con el backlog
+        run: python scripts/render_stories.py --check
       - name: Enrutado del backlog
         run: agentic --config config plan backlog.yaml --why
       # Ampliar la lista de --only a medida que se cierren tareas que no dependen de datos.

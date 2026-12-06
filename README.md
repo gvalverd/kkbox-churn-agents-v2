@@ -10,6 +10,11 @@ dé cuenta y validaciones que mezclan meses. Este repositorio las resuelve con e
 equipo de agentes, el mismo esquema de roles y validadores y un validador nuevo de fuga
 temporal.
 
+Además separa la baja comercial de la inactividad con los registros de uso, elige el
+horizonte de la baja con datos, y estima el efecto real de los descuentos con un modelo
+bayesiano jerárquico cuyo prior viaja por la vecindad de un mapa autoorganizado (SOM):
+cada perfil tiene su distribución y un perfil nuevo toma prestado de los parecidos.
+
 ## Estado
 
 Fase de **definición**. Pendiente de aprobación humana antes de empezar la ingesta.
@@ -19,9 +24,9 @@ Fase de **definición**. Pendiente de aprobación humana antes de empezar la ing
 | [Petición de negocio](00-brief.md) | — | Inventada para el caso, marcada como tal |
 | [Documento funcional](docs/01-documento-funcional.md) | T01 | Pendiente de aprobación |
 | [Historias de usuario](docs/02-historias-de-usuario.md) | T02 | Pendiente de aprobación |
-| [Backlog](backlog.yaml): 11 historias, 41 tareas, 17 oleadas | T03 | Esquema válido |
+| [Backlog](backlog.yaml): 15 historias, 48 tareas, 17 oleadas | T03 | Esquema válido |
 | [ADR 0001: plantilla `ml_panel_temporal`](docs/adr/0001-plantilla-ml-panel-temporal.md) y [borrador de `project.yaml`](docs/project.kkbox.yaml) | T07 | Propuesta |
-| [Tareas nuevas del catálogo](config/extra/roles.kkbox.yaml) | — | 13 tareas, entre ellas el control de fuga temporal |
+| [Tareas nuevas del catálogo](config/extra/roles.kkbox.yaml) | — | 20 tareas: fuga temporal, horizonte, actividad, SOM, efecto del descuento... |
 
 ## Empezar
 
@@ -46,9 +51,9 @@ propia y configurar la CLI de Kaggle en tu máquina:
 kaggle competitions download -c kkbox-churn-prediction-challenge -p project/data/raw
 ```
 
-Ficheros que usa la primera versión: `members_v3.csv`, `transactions.csv`,
-`transactions_v2.csv`, `train.csv`, `train_v2.csv` y `sample_submission_v2.csv`. Los
-registros de uso diarios (unos 30 GB) quedan fuera.
+Ficheros: `members_v3.csv`, `transactions.csv`, `transactions_v2.csv`,
+`user_logs.csv` y `user_logs_v2.csv` (unos 30 GB, se agregan por mes con DuckDB),
+`train.csv`, `train_v2.csv` y `sample_submission_v2.csv`.
 
 ## Estructura
 
