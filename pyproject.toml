@@ -17,6 +17,11 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
 
+# El repositorio no es un paquete de Python (el código del caso vivirá en project/):
+# se instala solo para declarar dependencias, sin descubrir paquetes en la raíz.
+[tool.setuptools]
+packages = []
+
 [tool.ruff]
 line-length = 100
 target-version = "py311"

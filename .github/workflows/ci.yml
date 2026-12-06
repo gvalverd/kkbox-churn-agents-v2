@@ -14,10 +14,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      # agentic-dev-team se instala desde su repositorio. Si es privado, crea el secreto
+      # FRAMEWORK_TOKEN (token de solo lectura de ese repositorio) en este repositorio.
+      - uses: actions/checkout@v4
+        with:
+          repository: gvalverd/agentic-dev-team
+          path: agentic-dev-team
+          token: ${{ secrets.FRAMEWORK_TOKEN || github.token }}
       - name: Instalar framework y caso
-        run: pip install -e ".[dev]"
+        run: |
+          pip install -e "./agentic-dev-team[dev]"
+          pip install -e ".[dev]"
       - name: Lint
-        run: ruff check scripts
+        run: ruff check scripts --exclude agentic-dev-team
       - name: config/ al día con el framework
         run: python scripts/sync_config.py --check
       - name: Historias al día con el backlog
