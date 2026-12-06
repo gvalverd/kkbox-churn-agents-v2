@@ -3,7 +3,8 @@
 > Generadas por el agente de producto (nivel frontier) desde el documento funcional.
 > Validación: secciones obligatorias, juez LLM con la rúbrica INVEST
 > (`config/rubrics/historias_invest.yaml`) y aprobación humana.
-> La versión estructurada, con las tareas, está en `../backlog.yaml`.
+> La versión estructurada, con las tareas, está en `../backlog.yaml`; este documento
+> se genera desde ella con `scripts/render_stories.py`.
 
 ## HU-00 Definición del proyecto (3 puntos)
 
@@ -55,12 +56,13 @@ Como responsable de retención, quiero una probabilidad de no renovar validada e
 
 Tareas: T14, T15, T17.
 
-## HU-05 Supervivencia como comparación (5 puntos)
+## HU-05 Supervivencia con estados y valor del cliente (5 puntos)
 
-Como científico de datos, quiero un modelo de tiempo hasta la baja evaluado en la misma partición temporal, para que sepa si modelar el ciclo de renovación aporta frente al clasificador.
+Como científico de datos, quiero un modelo de tiempo hasta la baja con tres desenlaces (renueva, vuelve tras un hueco, se pierde) evaluado en la misma partición temporal, para que el valor del cliente use probabilidades por ciclo y no una cuota fija.
 
 - Dados los mismos meses de prueba que el clasificador, cuando se evalúa el modelo de supervivencia, entonces el informe da índice de concordancia, Brier a 30 días y la comparación con el clasificador.
 - Dado un suscriptor sin renovación observada al final de los datos, cuando se construye el conjunto de supervivencia, entonces se trata como censurado y no como baja.
+- Dado un suscriptor que vuelve 50 días después de caducar, cuando se construye el conjunto, entonces cuenta como regreso tras un hueco y no como pérdida definitiva.
 
 Tareas: T18.
 
@@ -68,7 +70,8 @@ Tareas: T18.
 
 Como responsable de retención, quiero qué acción tomar con cada suscriptor que caduca, si alguna, según su valor y el efecto esperado, para que no gaste en quien renueva igual ni en quien se va igual, ni despierte a quien renueva solo.
 
-- Dados el valor de cada suscriptor y los efectos del experimento simulado, cuando se elige la acción, entonces la política da más valor que no hacer nada, que actuar con todos y que actuar con los de más riesgo.
+- Dados el valor de cada suscriptor, la distribución a posteriori del efecto del descuento y los efectos simulados del resto de acciones, cuando se elige la acción, entonces la política da más valor a 6 meses que no hacer nada, que actuar con todos y que actuar con los de más riesgo.
+- Dada la distribución a posteriori de un suscriptor, cuando la probabilidad de que la acción compense es menor que el umbral, entonces no se actúa.
 - Dados los suscriptores con renovación automática, cuando se aplica la política, entonces no se les contacta salvo que el efecto estimado compense el coste.
 - Dada cualquier política, cuando se aplica, entonces nadie recibe un precio distinto ni menos que el servicio estándar.
 - Dados los resultados simulados, cuando se muestran en informes o notebook, entonces llevan la marca SIMULADO.
@@ -111,3 +114,44 @@ Como autor del framework, quiero la plantilla ml_panel_temporal extraída de est
 - Dada la plantilla, cuando se propone a agentic-dev-team, entonces hay un pull request con la aprobación de una persona.
 
 Tareas: T40, T41.
+
+## HU-11 Horizonte de la baja y regreso (5 puntos)
+
+Como responsable de negocio, quiero saber qué parte de las bajas vuelve y a qué horizonte (30, 45, 60, 90 o 180 días) conviene definir la baja, para que no gaste en quien vuelve solo ni dé por perdido a quien solo se toma un descanso.
+
+- Dadas las cohortes de caducidad, cuando se calcula la curva de regreso, entonces el informe da qué parte de las bajas a 30 días vuelve a los 45, 60, 90 y 180 días por cohorte.
+- Dados al menos cuatro horizontes, cuando se comparan, entonces el informe dice cuánto cambia quién es baja y cuál predice mejor la pérdida de valor a 6 meses.
+- Dado el informe, cuando una persona elige el horizonte de negocio, entonces su decisión queda registrada y la etiqueta oficial se mantiene para Kaggle.
+
+Tareas: T44.
+
+## HU-12 Actividad, inactividad y momento de detección (8 puntos)
+
+Como responsable de retención, quiero separar a quien deja de pagar de quien deja de escuchar, y saber con cuánta antelación se detecta la baja, para que actúe a tiempo y no actúe con quien no conviene.
+
+- Dados los registros de uso, cuando se agregan, entonces hay una fila por suscriptor y mes con días activos, segundos, canciones únicas y días desde la última escucha, y el informe cuenta los valores imposibles corregidos.
+- Dada la definición de inactivo que paga, fijada antes de mirar la baja, cuando se aplica, entonces el informe da cuántos son, su tasa de baja y su respuesta observada al descuento.
+- Dado el backtest del clasificador, cuando se puntúa con distinta antelación a la caducidad y con distinta historia, entonces el informe da el rendimiento en cada caso.
+- Dada cualquier recomendación sobre inactivos, cuando se revisa, entonces ninguna depende de que el suscriptor no sepa que está pagando.
+
+Tareas: T42, T43, T45.
+
+## HU-13 Segmentos SOM con prior por vecindad (8 puntos)
+
+Como científico de datos, quiero un mapa autoorganizado de perfiles cuyas celdas vecinas compartan información en el modelo de efectos, para que cada perfil tenga su distribución, y un perfil nuevo o con pocos datos tome prestado de los parecidos.
+
+- Dado un corte, cuando se entrena el SOM, entonces solo usa historia anterior al corte y ni edad ni género.
+- Dado un suscriptor nuevo, cuando se proyecta en el mapa con error de cuantización por encima del umbral, entonces se marca como perfil poco conocido y su intervalo se amplía.
+- Dadas celdas del mapa apartadas del ajuste, cuando se predice su efecto solo con las vecinas, entonces el intervalo del 90 % cubre lo observado en al menos el 80 % de los casos.
+
+Tareas: T46, T48.
+
+## HU-14 Efecto observado del descuento (8 puntos)
+
+Como responsable de retención, quiero saber si un ciclo con descuento cambia la permanencia y los ingresos netos a 3, 6 y 12 meses, por perfil, para que no regale descuentos a quien renueva igual ni a quien se irá poco después.
+
+- Dado un ciclo, cuando se define el tratamiento, entonces es el descuento del ciclo vigente y nunca el de la transacción de renovación.
+- Dados datos sintéticos con un efecto plantado, cuando se ajusta el modelo, entonces el efecto real cae dentro del intervalo del 90 %.
+- Dados los datos reales, cuando se estima el efecto, entonces el informe compara prior plano, global y por vecindad, da el análisis de sensibilidad y marca las celdas sin solapamiento.
+
+Tareas: T47.
