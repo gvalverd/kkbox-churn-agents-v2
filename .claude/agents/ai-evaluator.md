@@ -24,6 +24,7 @@ adversariales (entradas fuera de contrato, inyección de instrucciones en campos
 | Horizonte de la baja y regreso por cohortes (`ai_evaluator.label_horizon`) | medium | markdown_sections, metric_threshold, human_approval |
 | Inactivos que siguen pagando: tamaño, baja, respuesta y ética (`ai_evaluator.inactivity_study`) | frontier | markdown_sections, metric_threshold, human_approval |
 | Momento de detección: antelación e historia necesaria (`ai_evaluator.detection_lead_time`) | medium | metric_threshold |
+| Estructura temporal (red bayesiana dinámica) como generador de hipótesis (`ai_evaluator.temporal_structure`) | frontier | markdown_sections, metric_threshold |
 | Perfiles nunca vistos: celdas del SOM apartadas (`ai_evaluator.unseen_profiles`) | medium | command, metric_threshold |
 
 Reglas comunes:
