@@ -1,5 +1,5 @@
 # Repositorio del caso. El equipo de agentes (orquestador, enrutador, validadores, CLI
-# `agentic`) viene de agentic-dev-team como dependencia; el código del caso vivirá en
+# `agentic`) viene de agentic-dev-team; el código del caso vivirá en
 # project/, con su propio pyproject.toml, cuando T05 aplique la plantilla.
 [project]
 name = "kkbox-churn-agents"
@@ -8,8 +8,9 @@ description = "Caso KKBox (WSDM Cup 2018) resuelto con agentic-dev-team: panel t
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Gabriel Valverde Castilla" }]
+# agentic-dev-team se instala aparte y en modo editable (scripts/setup_wsl.sh lo clona al
+# lado), porque scripts/sync_adapter.py usa su generador de adaptadores.
 dependencies = [
-  "agentic-dev-team @ git+https://github.com/gvalverd/agentic-dev-team.git",
   "pyyaml>=6",
 ]
 
