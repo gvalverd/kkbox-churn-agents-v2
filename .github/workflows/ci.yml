@@ -22,6 +22,8 @@ jobs:
         run: python scripts/sync_config.py --check
       - name: Historias al día con el backlog
         run: python scripts/render_stories.py --check
+      - name: Registro de activos coherente con el backlog
+        run: python scripts/check_reuse.py
       - name: Enrutado del backlog
         run: agentic --config config plan backlog.yaml --why
       # Ampliar la lista de --only a medida que se cierren tareas que no dependen de datos.
