@@ -63,6 +63,8 @@ GitHub Project con campos Oleada, Rol, Nivel e Historia. El backlog sigue siendo
 fuente de verdad: se edita el YAML y se vuelve a sincronizar. La primera vez,
 `bash scripts/publicar_github.sh` crea el repositorio, lo sube y monta el Project.
 
+Trabajo diario en VS Code con WSL: [docs/vscode-wsl.md](docs/vscode-wsl.md).
+
 ## Datos
 
 Los datos de la competición **no están ni estarán en este repositorio**. Para

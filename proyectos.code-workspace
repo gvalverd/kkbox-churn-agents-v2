@@ -1,0 +1,28 @@
+{
+  "folders": [
+    { "name": "kkbox-churn-agents", "path": "." },
+    { "name": "bayes-som", "path": "../bayes-som" },
+    { "name": "agentic-dev-team", "path": "../agentic-dev-team" }
+  ],
+  "settings": {
+    "files.eol": "\n",
+    "python.terminal.activateEnvironment": true,
+    "[python]": { "editor.defaultFormatter": "charliermarsh.ruff" },
+    "files.exclude": { "**/__pycache__": true, "**/.ruff_cache": true, "**/.pytest_cache": true }
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-vscode-remote.remote-wsl",
+      "ms-python.python",
+      "ms-python.vscode-pylance",
+      "charliermarsh.ruff",
+      "redhat.vscode-yaml",
+      "tamasfe.even-better-toml",
+      "github.vscode-pull-request-github",
+      "james-yu.latex-workshop",
+      "scalameta.metals",
+      "reditorsupport.r",
+      "anthropic.claude-code"
+    ]
+  }
+}
