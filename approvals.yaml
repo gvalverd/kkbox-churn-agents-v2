@@ -9,4 +9,6 @@ items:
   T37: { approved_by: pendiente, date: null }   # licencia, atribución y reglas de uso de los datos
   T38: { approved_by: pendiente, date: null }   # envío fuera de plazo a la competición
   T39: { approved_by: pendiente, date: null }   # hacer público el notebook en Kaggle
+  T43: { approved_by: pendiente, date: null }   # estudio de inactivos (incluye la revisión ética)
+  T44: { approved_by: pendiente, date: null }   # horizonte de la baja para negocio
   T41: { approved_by: pendiente, date: null }   # pull request de la plantilla al framework

@@ -64,14 +64,15 @@ stories:
       - "Dados los meses de prueba, cuando se compara con la tasa histórica por plan, entonces el log loss mejora al menos un 20 % y la ROC-AUC varía como mucho 0,03 entre meses"
       - "Dados los deciles de probabilidad de cada mes de prueba, cuando se comparan con la tasa real, entonces la diferencia máxima no supera 0,05"
   - id: HU-05
-    title: Supervivencia como comparación
+    title: Supervivencia con estados y valor del cliente
     as_a: científico de datos
-    i_want: un modelo de tiempo hasta la baja evaluado en la misma partición temporal
-    so_that: sepa si modelar el ciclo de renovación aporta frente al clasificador
+    i_want: un modelo de tiempo hasta la baja con tres desenlaces (renueva, vuelve tras un hueco, se pierde) evaluado en la misma partición temporal
+    so_that: el valor del cliente use probabilidades por ciclo y no una cuota fija
     points: 5
     acceptance:
       - "Dados los mismos meses de prueba que el clasificador, cuando se evalúa el modelo de supervivencia, entonces el informe da índice de concordancia, Brier a 30 días y la comparación con el clasificador"
       - "Dado un suscriptor sin renovación observada al final de los datos, cuando se construye el conjunto de supervivencia, entonces se trata como censurado y no como baja"
+      - "Dado un suscriptor que vuelve 50 días después de caducar, cuando se construye el conjunto, entonces cuenta como regreso tras un hueco y no como pérdida definitiva"
   - id: HU-06
     title: Acción y momento por suscriptor
     as_a: responsable de retención
@@ -79,7 +80,8 @@ stories:
     so_that: no gaste en quien renueva igual ni en quien se va igual, ni despierte a quien renueva solo
     points: 8
     acceptance:
-      - "Dados el valor de cada suscriptor y los efectos del experimento simulado, cuando se elige la acción, entonces la política da más valor que no hacer nada, que actuar con todos y que actuar con los de más riesgo"
+      - "Dados el valor de cada suscriptor, la distribución a posteriori del efecto del descuento y los efectos simulados del resto de acciones, cuando se elige la acción, entonces la política da más valor a 6 meses que no hacer nada, que actuar con todos y que actuar con los de más riesgo"
+      - "Dada la distribución a posteriori de un suscriptor, cuando la probabilidad de que la acción compense es menor que el umbral, entonces no se actúa"
       - "Dados los suscriptores con renovación automática, cuando se aplica la política, entonces no se les contacta salvo que el efecto estimado compense el coste"
       - "Dada cualquier política, cuando se aplica, entonces nadie recibe un precio distinto ni menos que el servicio estándar"
       - "Dados los resultados simulados, cuando se muestran en informes o notebook, entonces llevan la marca SIMULADO"
@@ -120,6 +122,48 @@ stories:
     acceptance:
       - "Dado el proyecto con los tests en verde, cuando se extrae la plantilla y se genera un proyecto nuevo desde ella, entonces sus tests pasan con datos sintéticos"
       - "Dada la plantilla, cuando se propone a agentic-dev-team, entonces hay un pull request con la aprobación de una persona"
+
+  - id: HU-11
+    title: Horizonte de la baja y regreso
+    as_a: responsable de negocio
+    i_want: saber qué parte de las bajas vuelve y a qué horizonte (30, 45, 60, 90 o 180 días) conviene definir la baja
+    so_that: no gaste en quien vuelve solo ni dé por perdido a quien solo se toma un descanso
+    points: 5
+    acceptance:
+      - "Dadas las cohortes de caducidad, cuando se calcula la curva de regreso, entonces el informe da qué parte de las bajas a 30 días vuelve a los 45, 60, 90 y 180 días por cohorte"
+      - "Dados al menos cuatro horizontes, cuando se comparan, entonces el informe dice cuánto cambia quién es baja y cuál predice mejor la pérdida de valor a 6 meses"
+      - "Dado el informe, cuando una persona elige el horizonte de negocio, entonces su decisión queda registrada y la etiqueta oficial se mantiene para Kaggle"
+  - id: HU-12
+    title: Actividad, inactividad y momento de detección
+    as_a: responsable de retención
+    i_want: separar a quien deja de pagar de quien deja de escuchar, y saber con cuánta antelación se detecta la baja
+    so_that: actúe a tiempo y no actúe con quien no conviene
+    points: 8
+    acceptance:
+      - "Dados los registros de uso, cuando se agregan, entonces hay una fila por suscriptor y mes con días activos, segundos, canciones únicas y días desde la última escucha, y el informe cuenta los valores imposibles corregidos"
+      - "Dada la definición de inactivo que paga, fijada antes de mirar la baja, cuando se aplica, entonces el informe da cuántos son, su tasa de baja y su respuesta observada al descuento"
+      - "Dado el backtest del clasificador, cuando se puntúa con distinta antelación a la caducidad y con distinta historia, entonces el informe da el rendimiento en cada caso"
+      - "Dada cualquier recomendación sobre inactivos, cuando se revisa, entonces ninguna depende de que el suscriptor no sepa que está pagando"
+  - id: HU-13
+    title: Segmentos SOM con prior por vecindad
+    as_a: científico de datos
+    i_want: un mapa autoorganizado de perfiles cuyas celdas vecinas compartan información en el modelo de efectos
+    so_that: cada perfil tenga su distribución, y un perfil nuevo o con pocos datos tome prestado de los parecidos
+    points: 8
+    acceptance:
+      - "Dado un corte, cuando se entrena el SOM, entonces solo usa historia anterior al corte y ni edad ni género"
+      - "Dado un suscriptor nuevo, cuando se proyecta en el mapa con error de cuantización por encima del umbral, entonces se marca como perfil poco conocido y su intervalo se amplía"
+      - "Dadas celdas del mapa apartadas del ajuste, cuando se predice su efecto solo con las vecinas, entonces el intervalo del 90 % cubre lo observado en al menos el 80 % de los casos"
+  - id: HU-14
+    title: Efecto observado del descuento
+    as_a: responsable de retención
+    i_want: saber si un ciclo con descuento cambia la permanencia y los ingresos netos a 3, 6 y 12 meses, por perfil
+    so_that: no regale descuentos a quien renueva igual ni a quien se irá poco después
+    points: 8
+    acceptance:
+      - "Dado un ciclo, cuando se define el tratamiento, entonces es el descuento del ciclo vigente y nunca el de la transacción de renovación"
+      - "Dados datos sintéticos con un efecto plantado, cuando se ajusta el modelo, entonces el efecto real cae dentro del intervalo del 90 %"
+      - "Dados los datos reales, cuando se estima el efecto, entonces el informe compara prior plano, global y por vecindad, da el análisis de sensibilidad y marca las celdas sin solapamiento"
 
 tasks:
   # ----------------------------------------------------------------- definición
@@ -164,7 +208,7 @@ tasks:
       depends_on: [T05, T07], title: "Tests desde los criterios con un panel sintético y fugas plantadas",
       points: 3 }
   - { id: T12, story: HU-03, role: data_engineer, task: temporal_panel, branch: feat/panel,
-      depends_on: [T10, T11], title: "Cortes mensuales y variables antes del corte", points: 5,
+      depends_on: [T10, T11, T42], title: "Cortes mensuales y variables antes del corte, con actividad", points: 5,
       run: "python -m kkbox.panel" }
   - { id: T13, story: HU-03, role: ai_evaluator, task: temporal_leakage, branch: test/fuga,
       depends_on: [T12], title: "Perturbación, canario y medida de la configuración oficial",
@@ -184,15 +228,15 @@ tasks:
       depends_on: [T14], title: "Informe de complejidad", points: 1,
       run: "python -m agentic_team.utils.complexity project/src --out project/reports/complexity.json" }
   - { id: T18, story: HU-05, role: ai_engineer, task: survival, branch: feat/supervivencia,
-      depends_on: [T13], title: "Riesgo por ciclo de renovación y comparación con el clasificador",
+      depends_on: [T13], title: "Supervivencia con tres estados y comparación con el clasificador",
       points: 5, run: "python -m kkbox.survival" }
 
   # ----------------------------------------------------------------- valor y acciones
   - { id: T19, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
-      depends_on: [T14], title: "Valor del suscriptor con importe, duración del plan y riesgo por ciclo",
+      depends_on: [T18], title: "Valor del suscriptor a 6, 12 y 24 meses con la supervivencia por ciclo",
       points: 3 }
   - { id: T20, story: HU-06, role: developer, task: complex_code, branch: feat/valor,
-      depends_on: [T19], title: "Regla de acción por valor esperado, con la renovación automática aparte",
+      depends_on: [T19, T47], title: "Decisión con la distribución a posteriori, con la renovación automática aparte",
       points: 3 }
   - { id: T21, story: HU-06, role: ai_engineer, task: uplift, branch: feat/uplift,
       depends_on: [T20], title: "Experimento SIMULADO, aprendices de uplift y política por suscriptor",
@@ -220,7 +264,7 @@ tasks:
       depends_on: [T06], title: "Clasificación AI Act, base legal y reglas de uso de los datos",
       points: 2, output: docs/04-cumplimiento.md }
   - { id: T29, story: HU-08, role: compliance, task: ai_risk, branch: chore/cumplimiento,
-      depends_on: [T21], title: "Riesgos de IA con la guía basada en el MIT AI Incident Tracker",
+      depends_on: [T21, T43, T47], title: "Riesgos de IA con la guía basada en el MIT AI Incident Tracker",
       points: 2, output: docs/10-riesgos-ia.md }
   - { id: T30, story: HU-08, role: developer, task: dependencies, branch: chore/cumplimiento,
       depends_on: [T05], title: "Versiones mínimas y licencias", points: 1,
@@ -229,7 +273,7 @@ tasks:
       depends_on: [T05], title: "Elastic, Filebeat y Grafana desde plantilla", points: 1,
       template: observability, template_dest: observability }
   - { id: T32, story: HU-08, role: qa, task: run_tests, branch: test/criterios,
-      depends_on: [T11, T13, T18, T24, T25], title: "Suite completa del proyecto", points: 1,
+      depends_on: [T11, T13, T18, T24, T25, T48], title: "Suite completa del proyecto", points: 1,
       run: "python -m pytest project/tests -q" }
   - { id: T33, story: HU-08, role: devops, task: commits_ci, branch: chore/ci,
       depends_on: [T26, T32], title: "Commits convencionales y CI", points: 1,
@@ -240,7 +284,7 @@ tasks:
 
   # ----------------------------------------------------------------- publicación
   - { id: T35, story: HU-09, role: product, task: publication_narrative_temporal, branch: feat/kaggle,
-      depends_on: [T15, T18, T22, T27, T29], title: "Narrativa: predecir no es decidir, ahora con el tiempo",
+      depends_on: [T15, T18, T22, T27, T29, T44, T45, T48], title: "Narrativa: predecir no es decidir, ahora con el tiempo",
       points: 2, output: kaggle/narrative.md }
   - { id: T36, story: HU-09, role: developer, task: notebook_temporal, branch: feat/kaggle,
       depends_on: [T35], title: "Notebook autocontenido generado desde el código", points: 2,
@@ -263,3 +307,28 @@ tasks:
   - { id: T41, story: HU-10, role: software_architect, task: upstream_template, branch: chore/plantilla-temporal,
       depends_on: [T40], title: "Pull request de la plantilla a agentic-dev-team", points: 1,
       output: docs/pr-plantilla-ml-panel-temporal.md }
+
+  # ----------------------------------------------------------------- horizonte, actividad y detección
+  - { id: T42, story: HU-12, role: data_engineer, task: ingest_logs, branch: feat/actividad,
+      depends_on: [T08], title: "Registros de uso a Parquet y agregados mensuales con DuckDB",
+      points: 5, run: "python -m kkbox.activity" }
+  - { id: T44, story: HU-11, role: ai_evaluator, task: label_horizon, branch: docs/horizonte,
+      depends_on: [T10], title: "Cohortes de caducidad, curva de regreso y horizontes 30-180 días",
+      points: 3, output: docs/11-horizonte.md, run: "python -m kkbox.horizon" }
+  - { id: T43, story: HU-12, role: ai_evaluator, task: inactivity_study, branch: docs/inactivos,
+      depends_on: [T12, T47], title: "Inactivos que siguen pagando: tamaño, baja, respuesta y ética",
+      points: 3, output: docs/12-inactivos.md, run: "python -m kkbox.inactivity" }
+  - { id: T45, story: HU-12, role: ai_evaluator, task: detection_lead_time, branch: feat/deteccion,
+      depends_on: [T14], title: "Rendimiento según antelación a la caducidad y meses de historia",
+      points: 2, run: "python -m kkbox.lead_time" }
+
+  # ----------------------------------------------------------------- SOM y efecto del descuento
+  - { id: T46, story: HU-13, role: ai_engineer, task: som_segments, branch: feat/som,
+      depends_on: [T13], title: "SOM por ventana con historia anterior al corte y regla de perfil poco conocido",
+      points: 5, run: "python -m kkbox.som" }
+  - { id: T47, story: HU-14, role: ai_engineer, task: bayes_treatment_effect, branch: feat/efecto-descuento,
+      depends_on: [T46, T18], title: "Efecto del descuento: jerárquico con prior por vecindad del SOM, a 3, 6 y 12 meses",
+      points: 8, risk: high, run: "python -m kkbox.effect" }
+  - { id: T48, story: HU-13, role: ai_evaluator, task: unseen_profiles, branch: test/perfiles-nuevos,
+      depends_on: [T47], title: "Cobertura en celdas apartadas: vecindad frente a global",
+      points: 2, run: "python -m kkbox.unseen" }

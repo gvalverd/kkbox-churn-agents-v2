@@ -3,7 +3,8 @@
 #
 # Por qué hacen falta: Telco era una foto fija. Con fechas aparecen trabajos que no
 # existían (etiqueta derivada de transacciones, panel por cortes, control de fuga
-# temporal, validación por ventana deslizante, supervivencia) y la primera vez se hacen
+# temporal, validación por ventana deslizante, supervivencia, actividad, SOM, efecto
+# del descuento) y la primera vez se hacen
 # con agentes; cuando funcionen, se extraen a la plantilla ml_panel_temporal (T40) y
 # pasan a nivel `template`, igual que ml_tabular salió del caso Telco.
 #
@@ -73,6 +74,21 @@ roles:
               - { key: "events_after_cutoff_used", op: "==", value: 0 }
               - { key: "rows_without_label", op: "==", value: 0 }
 
+      ingest_logs:
+        name: "Registros de uso: CSV de 30 GB a Parquet y agregados por suscriptor y mes"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k logs"
+          - type: metric_threshold
+            path: "{project_dir}/reports/activity.json"
+            checks:
+              - { key: "logs.date_max", op: ">=", value: 20170331 }
+              - { key: "months_aggregated", op: ">=", value: 24 }
+              - { key: "impossible_values_reported", op: "==", value: true }
+              - { key: "peak_memory_gb", op: "<=", value: 12 }            # [provisional]
+
   ai_engineer:
     tasks:
       train_temporal:
@@ -103,6 +119,39 @@ roles:
               - { key: "compared_with_classifier", op: "==", value: true }
               - { key: "same_backtest_as_classifier", op: "==", value: true }
               - { key: "c_index", op: ">=", value: 0.70 }                            # [provisional]
+              - { key: "multistate.states", op: ">=", value: 3 }
+              - { key: "censoring_at_data_end", op: "==", value: true }
+      som_segments:
+        name: "Segmentos SOM con historia anterior al corte"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k som"
+          - type: metric_threshold
+            path: "{project_dir}/reports/som.json"
+            checks:
+              - { key: "trained_on_pre_cutoff_only", op: "==", value: true }
+              - { key: "sensitive_features_used", op: "==", value: 0 }
+              - { key: "topographic_error", op: "<=", value: 0.10 }          # [provisional]
+              - { key: "unknown_profile_rule.quantization_error_quantile", op: ">", value: 0 }
+      bayes_treatment_effect:
+        name: "Efecto observado del descuento: bayesiano jerárquico con prior por vecindad"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k effect"
+          - type: metric_threshold
+            path: "{project_dir}/reports/discount_effect.json"
+            checks:
+              - { key: "treatment_from_renewal_transaction", op: "==", value: 0 }
+              - { key: "synthetic_effect_recovered", op: "==", value: true }
+              - { key: "horizons_months", op: ">=", value: 3 }
+              - { key: "priors_compared", op: ">=", value: 3 }       # plano, global, vecindad
+              - { key: "posterior_predictive_check_passed", op: "==", value: true }
+              - { key: "sensitivity.reported", op: "==", value: true }
+              - { key: "overlap.cells_without_support_flagged", op: "==", value: true }
 
   ai_evaluator:
     tasks:
@@ -132,6 +181,62 @@ roles:
               - { key: "stability.roc_auc_drop_last_vs_first", op: "<=", value: 0.05 }  # [provisional]
               - { key: "decision.saving_vs_best_naive", op: ">", value: 0 }
 
+      label_horizon:
+        name: "Horizonte de la baja y regreso por cohortes"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: markdown_sections
+            path: "{output}"
+            sections: ["Cohortes", "Curva de regreso", "Horizontes comparados",
+                       "Recomendación", "Limitaciones"]
+          - type: metric_threshold
+            path: "{project_dir}/reports/horizon.json"
+            checks:
+              - { key: "horizons_compared", op: ">=", value: 4 }
+              - { key: "cohorts", op: ">=", value: 12 }
+          - type: human_approval
+            item: "{id}"
+      inactivity_study:
+        name: "Inactivos que siguen pagando: tamaño, baja, respuesta y ética"
+        tier: frontier
+        executor: agent_cli
+        validators:
+          - type: markdown_sections
+            path: "{output}"
+            sections: ["Definición", "Tamaño", "Baja", "Respuesta al descuento",
+                       "Qué hacer con ellos", "Ética"]
+          - type: metric_threshold
+            path: "{project_dir}/reports/inactivity.json"
+            checks:
+              - { key: "definition_fixed_before_outcome", op: "==", value: true }
+              - { key: "share_of_panel", op: ">=", value: 0 }
+          - type: human_approval
+            item: "{id}"
+      detection_lead_time:
+        name: "Momento de detección: antelación e historia necesaria"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: metric_threshold
+            path: "{project_dir}/reports/lead_time.json"
+            checks:
+              - { key: "lead_days_evaluated", op: ">=", value: 3 }
+              - { key: "history_months_evaluated", op: ">=", value: 3 }
+              - { key: "same_backtest_as_classifier", op: "==", value: true }
+      unseen_profiles:
+        name: "Perfiles nunca vistos: celdas del SOM apartadas"
+        tier: medium
+        executor: agent_cli
+        validators:
+          - type: command
+            run: "python -m pytest {project_dir}/tests -q -k unseen"
+          - type: metric_threshold
+            path: "{project_dir}/reports/unseen_profiles.json"
+            checks:
+              - { key: "held_out_cells", op: ">=", value: 5 }
+              - { key: "coverage_90", op: ">=", value: 0.80 }                 # [provisional]
+              - { key: "neighbourhood_vs_global.compared", op: "==", value: true }
   developer:
     tasks:
       notebook_temporal:

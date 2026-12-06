@@ -26,6 +26,14 @@ tables:
     date: transaction_date
     date_format: "%Y%m%d"
     expected_date_max: 20170331
+  user_logs:
+    files: [user_logs.csv, user_logs_v2.csv]   # unos 30 GB; se convierten una vez con DuckDB
+    id_column: msno
+    columns: [msno, date, num_25, num_50, num_75, num_985, num_100, num_unq, total_secs]
+    date: date
+    date_format: "%Y%m%d"
+    aggregate: monthly            # el panel solo ve agregados por suscriptor y mes
+    clip: { total_secs: [0, 86400] }   # segundos imposibles: se corrigen y se cuentan
   official_labels:
     files: [train.csv, train_v2.csv]   # febrero y marzo de 2017; solo para contrastar (y marzo)
     columns: [msno, is_churn]
@@ -42,6 +50,23 @@ label:
   # Las caducidades de marzo de 2017 se resuelven con train_v2 (etiqueta oficial).
   data_end: 20170331
   official_for_unresolved: { "2017-03": train_v2.csv }
+
+# Horizontes de negocio a comparar (T44). La etiqueta oficial (30) se mantiene para Kaggle.
+horizons:
+  compare_days: [30, 45, 60, 90, 180]
+  value_loss_months: 6
+  business_label_days: null      # lo decide una persona con el informe de T44
+
+# Inactivo que paga (T43). Definición fijada ANTES de mirar la baja.
+inactivity:
+  window_days: 30
+  max_active_days: 0
+  requires_active_subscription: true
+
+# Momento de detección (T45).
+lead_time:
+  days_before_expiry: [30, 15, 7]
+  history_months: [1, 3, 6, 12]
 
 # Panel: un corte el día 1 de cada mes; población = última caducidad conocida en el mes.
 panel:
@@ -66,6 +91,25 @@ leakage:
   canary_feature: days_to_next_renewal   # usa el futuro a propósito; debe detectarse
   official_setup: { label_month: "2017-03", features_until: "2017-03-31" }
 
+# Segmentos SOM (T46). Se entrena por ventana con historia anterior al corte.
+som:
+  grid: [12, 12]                 # [provisional]
+  topology: hexagonal
+  sample_per_cutoff: 200000
+  unknown_profile_quantile: 0.99 # por encima: perfil poco conocido, intervalo ampliado
+  exclude: [bd, gender, msno]
+
+# Efecto observado del descuento (T47). Tratamiento del ciclo VIGENTE, nunca del de renovación.
+effect:
+  treatment: actual_amount_paid < plan_list_price en la transacción que abrió el ciclo vigente
+  control: mismo tipo de plan pagado a precio de lista
+  outcomes: [net_revenue, survival]
+  horizons_months: [3, 6, 12]
+  priors: [flat, global, som_neighbourhood]   # campo de Markov intrínseco sobre la rejilla
+  credible_interval: 0.90
+  sensitivity: e_value
+  held_out_cells: 10             # T48: perfiles nunca vistos
+
 # Atributos que el modelo NO puede usar. Se registran para medir trato diferencial.
 sensitive_features: [bd, gender]
 never_features: [msno]
@@ -79,11 +123,13 @@ value:
   horizon_months: 24
 treatments:
   none:             { cost: "0",                label: "servicio estándar" }
-  retention_offer:  { cost: "1 mes de plan",    label: "bono de un mes o mejora de plan, sin cambiar la tarifa" }
+  retention_offer:  { cost: "lo que se deja de cobrar", label: "descuento o bono en el ciclo, sin cambiar la tarifa" }
   priority_service: { cost: "0.5 EUR",          label: "atención prioritaria" }
   care_contact:     { cost: "3 EUR",            label: "contacto de cuidado (mensaje o llamada)" }
 policy:
   auto_renew_default: none        # no contactar por defecto a quien renueva solo
+  act_if_prob_worth_it_above: 0.7 # [provisional] P(la acción compensa en el horizonte)
+  value_horizon_months: 6
 
 experiment:
   alpha: 0.05
