@@ -1,0 +1,95 @@
+# BORRADOR de project/project.yaml para KKBox (ADR 0001). Se mueve a project/ en T08,
+# cuando T05 haya aplicado la plantilla base. La plantilla ml_panel_temporal leerá todo
+# de aquí: cambiar de caso con fechas debería ser, sobre todo, cambiar este fichero.
+name: kkbox
+
+dataset:
+  competition: kkbox-churn-prediction-challenge   # Kaggle; las reglas las acepta Gabriel
+  source: "WSDM - KKBox's Churn Prediction Challenge (Kaggle). Datos donados por KKBOX; uso según las reglas de la competición, sin redistribución."
+  raw_dir: data/raw            # Gabriel descarga aquí con su CLI de Kaggle; fuera de Git
+  parquet_dir: data/parquet
+
+# Tablas. `date` es la columna que decide si un evento es anterior al corte.
+tables:
+  members:
+    files: [members_v3.csv]
+    id_column: msno
+    columns: [msno, city, bd, gender, registered_via, registration_init_time]
+    date: registration_init_time
+    date_format: "%Y%m%d"
+  transactions:
+    files: [transactions.csv, transactions_v2.csv]   # el segundo amplía hasta 2017-03-31
+    id_column: msno
+    columns: [msno, payment_method_id, payment_plan_days, plan_list_price,
+              actual_amount_paid, is_auto_renew, transaction_date,
+              membership_expire_date, is_cancel]
+    date: transaction_date
+    date_format: "%Y%m%d"
+    expected_date_max: 20170331
+  official_labels:
+    files: [train.csv, train_v2.csv]   # febrero y marzo de 2017; solo para contrastar (y marzo)
+    columns: [msno, is_churn]
+  test:
+    files: [sample_submission_v2.csv]  # caducidades de abril de 2017
+    columns: [msno, is_churn]
+
+# Etiqueta: baja si no hay transacción que renueve en los 30 días siguientes a la caducidad.
+label:
+  rule: no_renewal_within_days
+  days: 30
+  expiry_column: membership_expire_date
+  # Con datos hasta el 31-03-2017, una caducidad solo se resuelve si caducidad + 30 <= 31-03.
+  # Las caducidades de marzo de 2017 se resuelven con train_v2 (etiqueta oficial).
+  data_end: 20170331
+  official_for_unresolved: { "2017-03": train_v2.csv }
+
+# Panel: un corte el día 1 de cada mes; población = última caducidad conocida en el mes.
+panel:
+  frequency: monthly
+  first_cutoff: "2015-07-01"     # deja al menos 6 meses de historia desde enero de 2015
+  last_labelled_cutoff: "2017-03-01"
+  submission_cutoff: "2017-04-01"
+  windows_days: [30, 90, 365, all]
+
+# Validación (ADR 0001, punto 4).
+validation:
+  scheme: rolling_origin
+  test_cutoffs: ["2016-09-01", "2016-10-01", "2016-11-01", "2016-12-01",
+                 "2017-01-01", "2017-02-01"]
+  final_holdout_cutoff: "2017-03-01"   # etiquetas oficiales; no se usa para elegir nada
+  inner_cv: { kind: group_kfold, group: msno, folds: 5 }
+  random_state: 42
+
+# Control de fuga (ADR 0001, punto 3).
+leakage:
+  perturbation_repeats: 3
+  canary_feature: days_to_next_renewal   # usa el futuro a propósito; debe detectarse
+  official_setup: { label_month: "2017-03", features_until: "2017-03-31" }
+
+# Atributos que el modelo NO puede usar. Se registran para medir trato diferencial.
+sensitive_features: [bd, gender]
+never_features: [msno]
+valid_age_range: [1, 100]
+
+# Valor y acciones. TODO ES SUPUESTO hasta que haya datos de negocio. Ninguna acción
+# cambia el precio ni empeora el servicio estándar.
+value:
+  margin: 0.5
+  monthly_discount_rate: 0.01
+  horizon_months: 24
+treatments:
+  none:             { cost: "0",                label: "servicio estándar" }
+  retention_offer:  { cost: "1 mes de plan",    label: "bono de un mes o mejora de plan, sin cambiar la tarifa" }
+  priority_service: { cost: "0.5 EUR",          label: "atención prioritaria" }
+  care_contact:     { cost: "3 EUR",            label: "contacto de cuidado (mensaje o llamada)" }
+policy:
+  auto_renew_default: none        # no contactar por defecto a quien renueva solo
+
+experiment:
+  alpha: 0.05
+  power: 0.80
+  min_detectable_uplift: 0.02
+  control_share: 0.25
+simulation:
+  seed: 11
+  note: "SIMULADO: efectos inventados para enseñar el método; no describen clientes reales"
