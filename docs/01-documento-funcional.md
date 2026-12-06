@@ -99,8 +99,11 @@ Fuera (explícitamente):
 7. **RF-7 Valor del cliente.** Valor esperado a 6, 12 y 24 meses con el importe pagado,
    la duración del plan y las probabilidades de la supervivencia por ciclo.
 8. **RF-8 Decisión.** Elegir la acción por suscriptor con la distribución a posteriori:
-   se actúa si la probabilidad de que la acción compense en el horizonte elegido supera
-   un umbral [provisional: 0,7]. Sin contacto por defecto a la renovación automática
+   se actúa si la probabilidad de que la acción **no** compense es menor que
+   c_no_actuar / (c_no_actuar + c_actuar_mal), la regla de Chow con costes asimétricos que
+   ya está implementada y probada en `agents-under-uncertainty` (activo A03). El umbral
+   sale de los costes, no se fija a mano, y solo vale si las probabilidades están
+   calibradas (se mide en T15). Sin contacto por defecto a la renovación automática
    salvo que compense.
 9. **RF-9 Servicio.** Riesgo, valor, acción y probabilidad de que compense por API y
    MCP con el mismo contrato; entradas fuera de contrato rechazadas.
@@ -123,8 +126,11 @@ Fuera (explícitamente):
     ellos.
 15. **RF-15 Momento de detección.** Rendimiento del modelo según los días que faltan
     para la caducidad al puntuar y según los meses de historia disponibles.
-16. **RF-16 Segmentos SOM.** Mapa autoorganizado entrenado en cada ventana con historia
-    anterior al corte. Cada suscriptor se asigna a su celda; un suscriptor nuevo
+16. **RF-16 Segmentos SOM.** Mapa autoorganizado **bayesiano** (modelo estocástico de
+    Valverde y Mira: pesos de los nodos como campo gaussiano cuya correlación decae con la
+    distancia en el mapa, pertenencia probabilística a los nodos), entrenado en cada
+    ventana con historia anterior al corte, con la opción de dos capas por estratos para
+    que los grupos pequeños no se diluyan. Cada suscriptor se asigna a su celda; un suscriptor nuevo
     también, y si está lejos de su celda (error de cuantización alto) se marca como
     perfil poco conocido y su incertidumbre se amplía.
 17. **RF-17 Efecto del descuento.** Tratamiento: el ciclo **vigente** se pagó por
@@ -132,7 +138,10 @@ Fuera (explícitamente):
     renovación, que forma parte del resultado. Control: mismo tipo de ciclo pagado a
     precio de lista. Resultado: ingresos netos y supervivencia a 3, 6 y 12 meses.
     Modelo bayesiano jerárquico con efectos por celda del SOM y prior correlado por la
-    vecindad del mapa, comparado con un prior plano y con uno global.
+    vecindad del mapa (la misma estructura de correlación del SOM bayesiano), comparado
+    con un prior plano, con uno global y con un estimador doblemente robusto. Las
+    variables de ajuste salen de una red bayesiana dinámica aprendida con `dbnR` y
+    restricciones de orden temporal (T50), usada como hipótesis, no como prueba.
 
 ### Diseño de la validación temporal
 
@@ -172,6 +181,11 @@ como verdad.
 - **RNF-4 Sin datos ni secretos en el repositorio.** El token de Kaggle no lo toca
   ningún agente.
 - **RNF-5 Latencia.** p95 de `/predict` por debajo de 200 ms en local.
+- **RNF-6 Reutilizar antes que escribir.** `assets.yaml` registra el código, los modelos
+  y los papers propios que ya existen (Telco, `agents-under-uncertainty`, el SOM
+  bayesiano de Valverde y Mira, el SOM de dos capas, `dbnR`, el paper de Repsol). Cada
+  tarea que cita un activo declara qué hizo con él, o por qué no lo usó, y un validador
+  lo comprueba.
 
 ## Datos
 
