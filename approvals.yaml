@@ -1,15 +1,15 @@
 # Aprobaciones humanas. El validador human_approval las lee.
 # Mientras ponga "pendiente", la tarea queda en estado pendiente aunque pase todo lo demás.
 items:
-  T01: { approved_by: pendiente, date: null }   # documento funcional (incluye los umbrales provisionales)
-  T02: { approved_by: pendiente, date: null }   # historias de usuario
-  T28: { approved_by: pendiente, date: null }   # cumplimiento AI Act, RGPD y reglas de la competición
-  T29: { approved_by: pendiente, date: null }   # análisis de riesgos de IA
+  T01: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # documento funcional (incluye los umbrales provisionales)
+  T02: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # historias de usuario
+  T28: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # cumplimiento AI Act, RGPD y reglas de la competición
+  T29: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # análisis de riesgos de IA
   T35: { approved_by: pendiente, date: null }   # narrativa del notebook
-  T37: { approved_by: pendiente, date: null }   # licencia, atribución y reglas de uso de los datos
-  T38: { approved_by: pendiente, date: null }   # envío fuera de plazo a la competición
-  T39: { approved_by: pendiente, date: null }   # hacer público el notebook en Kaggle
-  T43: { approved_by: pendiente, date: null }   # estudio de inactivos (incluye la revisión ética)
-  T44: { approved_by: pendiente, date: null }   # horizonte de la baja para negocio
-  T41: { approved_by: pendiente, date: null }   # pull request de la plantilla al framework
+  T37: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # licencia, atribución y reglas de uso de los datos; condicionada: se hace lo que digan las reglas de Kaggle
+  T38: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # envío fuera de plazo a la competición
+  T39: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # hacer público el notebook en Kaggle
+  T43: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # estudio de inactivos (incluye la revisión ética)
+  T44: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # horizonte de la baja para negocio
+  T41: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # pull request de la plantilla al framework
   T51: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # gemelo sintético: publicar solo si cumple privacidad y reglas
