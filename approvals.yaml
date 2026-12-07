@@ -12,3 +12,4 @@ items:
   T43: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # estudio de inactivos (incluye la revisión ética)
   T44: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # horizonte de la baja para negocio
   T41: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # pull request de la plantilla al framework
+  T51: { approved_by: Gabriel Valverde, date: 2026-12-07 }   # gemelo sintético: publicar solo si cumple privacidad y reglas

@@ -165,6 +165,18 @@ stories:
       - "Dados datos sintéticos con un efecto plantado, cuando se ajusta el modelo, entonces el efecto real cae dentro del intervalo del 90 %"
       - "Dados los datos reales, cuando se estima el efecto, entonces el informe compara prior plano, global y por vecindad, da el análisis de sensibilidad y marca las celdas sin solapamiento"
 
+  - id: HU-15
+    title: Datos de ejemplo reutilizables fuera de la competición
+    as_a: autor de bayes-som y de los artículos del SOM
+    i_want: usar KKBox como ejemplo real del modelo y, si las reglas no lo permiten, un gemelo sintético con su estructura
+    so_that: el paquete y los artículos tengan un ejemplo de uso realista sin redistribuir datos de la competición
+    points: 8
+    acceptance:
+      - "Dadas las reglas de la competición (T37), cuando se decide el uso, entonces kaggle/README.md dice por escrito si se pueden publicar resultados agregados, parámetros derivados y datos sintéticos, con la cláusula citada"
+      - "Dado el gemelo sintético, cuando se compara con los datos reales, entonces reproduce la tasa de baja, la curva de supervivencia, el peso de los inactivos que pagan y la estructura por perfiles dentro de las tolerancias fijadas"
+      - "Dado el gemelo sintético, cuando se busca cualquier registro real, entonces no aparece ninguno y la distancia al registro real más cercano no es menor que entre dos registros reales"
+      - "Dado el gemelo sintético, cuando se publica, entonces solo contiene parámetros agregados y efectos plantados conocidos, nunca filas ni identificadores reales"
+
 tasks:
   # ----------------------------------------------------------------- definición
   - { id: T01, story: HU-00, role: product, task: functional_doc, branch: docs/definicion,
@@ -374,3 +386,12 @@ tasks:
       points: 3, output: docs/14-estructura-temporal.md, run: "python -m kkbox.structure",
       reuse: [A06],
       extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T50" }] }
+
+  # ----------------------------------------------------------------- datos de ejemplo (HU-15)
+  - { id: T51, story: HU-15, role: data_engineer, task: synthetic_twin, branch: feat/gemelo-sintetico,
+      depends_on: [T37, T12, T42, T50], title: "Gemelo sintético con la estructura de KKBox y efectos plantados",
+      points: 5, run: "python -m kkbox.synthetic", reuse: [A11],
+      extra_validators: [{ type: command, run: "python scripts/check_reuse.py --task T51" }] }
+  - { id: T52, story: HU-15, role: manager, task: docs_comms, branch: docs/ejemplo-real,
+      depends_on: [T37, T47, T48], title: "KKBox como ejemplo real del SOM bayesiano en el artículo y la tesis",
+      points: 2, output: docs/15-ejemplo-real.md }

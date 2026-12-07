@@ -90,8 +90,8 @@ assets:
     tipo: codigo
     lenguaje: python
     estado: usable
-    propiedad: Gabriel Valverde y José Mira (modelo); licencia pendiente (decisión D2)
-    licencia: pendiente
+    propiedad: Gabriel Valverde y José Mira (modelo y paquete)
+    licencia: MIT o GPL-3.0 o posterior (decisión D2, aprobada en B07)
     aporta: >
       BayesSOM y TwoLayerBayesSOM con pertenencia blanda, densidad predictiva (perfil poco
       conocido), conservación de la topología y node_correlation(), la matriz C(ℓ̂) que
@@ -99,7 +99,7 @@ assets:
     integracion: >
       Dependencia editable desde la carpeta hermana (scripts/setup_wsl.sh la instala si
       existe). La versión Spark solo hace falta si el panel no cabe en memoria.
-    tareas: [T46, T47, T48]
+    tareas: [T46, T47, T48, T51]
 
   - id: A05
     nombre: SOM de dos capas por estratos (tesis UCM; Applied Sciences 11, 6241, 2021)
