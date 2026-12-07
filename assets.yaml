@@ -82,7 +82,7 @@ assets:
     restricciones: >
       El repositorio contiene datos de pacientes (celiaquía): no se copian, no se leen y no
       salen de esa carpeta. Si el resultado se publica, se coordina con José Mira.
-    tareas: [T46, T47, T48, T51]
+    tareas: [T46, T47, T48]
 
   - id: A11
     nombre: "bayes-som: librería del SOM bayesiano (Python y Scala/Spark)"
@@ -99,7 +99,7 @@ assets:
     integracion: >
       Dependencia editable desde la carpeta hermana (scripts/setup_wsl.sh la instala si
       existe). La versión Spark solo hace falta si el panel no cabe en memoria.
-    tareas: [T46, T47, T48]
+    tareas: [T46, T47, T48, T51]
 
   - id: A05
     nombre: SOM de dos capas por estratos (tesis UCM; Applied Sciences 11, 6241, 2021)
