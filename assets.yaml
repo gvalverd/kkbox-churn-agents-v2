@@ -82,7 +82,7 @@ assets:
     restricciones: >
       El repositorio contiene datos de pacientes (celiaquía): no se copian, no se leen y no
       salen de esa carpeta. Si el resultado se publica, se coordina con José Mira.
-    tareas: [T46, T47, T48]
+    tareas: [T46, T47, T48, T51]
 
   - id: A11
     nombre: "bayes-som: librería del SOM bayesiano (Python y Scala/Spark)"
@@ -90,8 +90,8 @@ assets:
     tipo: codigo
     lenguaje: python
     estado: usable
-    propiedad: Gabriel Valverde y José Mira (modelo); licencia pendiente (decisión D2)
-    licencia: pendiente
+    propiedad: Gabriel Valverde y José Mira (modelo y paquete)
+    licencia: MIT o GPL-3.0 o posterior (decisión D2, aprobada en B07)
     aporta: >
       BayesSOM y TwoLayerBayesSOM con pertenencia blanda, densidad predictiva (perfil poco
       conocido), conservación de la topología y node_correlation(), la matriz C(ℓ̂) que

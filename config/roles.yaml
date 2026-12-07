@@ -228,6 +228,37 @@ roles:
         validators:
         - type: command
           run: python -m pytest {project_dir}/tests -q -k pipeline
+      synthetic_twin:
+        name: 'Gemelo sintético: estructura de los datos sin registros reales'
+        tier: frontier
+        executor: agent_cli
+        validators:
+        - type: metric_threshold
+          path: '{project_dir}/reports/synthetic.json'
+          checks:
+          - key: real_rows_copied
+            op: ==
+            value: 0
+          - key: only_aggregate_parameters
+            op: ==
+            value: true
+          - key: dcr_ratio_synthetic_vs_real
+            op: '>='
+            value: 1.0
+          - key: churn_rate_abs_diff
+            op: <=
+            value: 0.01
+          - key: survival_ks
+            op: <=
+            value: 0.05
+          - key: inactive_payers_share_abs_diff
+            op: <=
+            value: 0.01
+          - key: planted_effects_recovered
+            op: ==
+            value: true
+        - type: human_approval
+          item: '{id}'
       ingest_temporal:
         name: Ingesta de ficheros grandes con fechas (CSV a Parquet, contrato y rangos)
         tier: medium

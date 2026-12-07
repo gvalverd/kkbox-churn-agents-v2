@@ -155,3 +155,14 @@ Como responsable de retención, quiero saber si un ciclo con descuento cambia la
 - Dados los datos reales, cuando se estima el efecto, entonces el informe compara prior plano, global y por vecindad, da el análisis de sensibilidad y marca las celdas sin solapamiento.
 
 Tareas: T47, T50.
+
+## HU-15 Datos de ejemplo reutilizables fuera de la competición (8 puntos)
+
+Como autor de bayes-som y de los artículos del SOM, quiero usar KKBox como ejemplo real del modelo y, si las reglas no lo permiten, un gemelo sintético con su estructura, para que el paquete y los artículos tengan un ejemplo de uso realista sin redistribuir datos de la competición.
+
+- Dadas las reglas de la competición (T37), cuando se decide el uso, entonces kaggle/README.md dice por escrito si se pueden publicar resultados agregados, parámetros derivados y datos sintéticos, con la cláusula citada.
+- Dado el gemelo sintético, cuando se compara con los datos reales, entonces reproduce la tasa de baja, la curva de supervivencia, el peso de los inactivos que pagan y la estructura por perfiles dentro de las tolerancias fijadas.
+- Dado el gemelo sintético, cuando se busca cualquier registro real, entonces no aparece ninguno y la distancia al registro real más cercano no es menor que entre dos registros reales.
+- Dado el gemelo sintético, cuando se publica, entonces solo contiene parámetros agregados y efectos plantados conocidos, nunca filas ni identificadores reales.
+
+Tareas: T51, T52.
