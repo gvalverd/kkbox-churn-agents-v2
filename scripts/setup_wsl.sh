@@ -43,7 +43,8 @@ source .venv/bin/activate
 python -m pip install -q --upgrade pip
 python -m pip install -q -e "$FRAMEWORK[dev]"
 python -m pip install -q -e . --no-deps
-python -m pip install -q pyyaml duckdb pyarrow polars kaggle
+# six: dependencia de kaggle 2.x que su paquete no declara
+python -m pip install -q pyyaml duckdb pyarrow polars kaggle six
 # Librería del SOM bayesiano (activo A11), si está en la carpeta hermana
 BAYESSOM="$(dirname "$ROOT")/bayes-som/python"
 if [ -d "$BAYESSOM" ]; then python -m pip install -q -e "$BAYESSOM"; else echo "AVISO: no encuentro ../bayes-som (activo A11)"; fi
@@ -64,13 +65,17 @@ fi
 
 if [ "${1:-}" = "--datos" ]; then
   echo "== 7. Datos de la competición"
-  if [ ! -f "$HOME/.kaggle/kaggle.json" ] && [ -z "${KAGGLE_API_TOKEN:-}${KAGGLE_KEY:-}" ]; then
-    echo "No encuentro credenciales de Kaggle. Configúralas tú y vuelve a ejecutar con --datos."
+  # La CLI 2.x usa OAuth (kaggle auth login) o ~/.kaggle/access_token; se comprueba
+  # pidiendo la lista de ficheros, sin leer ninguna credencial.
+  if ! kaggle competitions files kkbox-churn-prediction-challenge >/dev/null 2>&1; then
+    echo "Kaggle no acepta las credenciales o no has aceptado las reglas de la competición."
+    echo "Ejecuta .venv/bin/kaggle auth login (o bash scripts/kaggle_token.sh) y acepta las reglas en"
+    echo "https://www.kaggle.com/competitions/kkbox-churn-prediction-challenge/rules"
     exit 1
   fi
   RAW="$ROOT/project/data/raw"
   mkdir -p "$RAW"
-  kaggle competitions download -c kkbox-churn-prediction-challenge -p "$RAW"
+  kaggle competitions download kkbox-churn-prediction-challenge -p "$RAW"
   (cd "$RAW" && unzip -n -q ./*.zip && for f in ./*.7z; do 7z x -aos "$f" >/dev/null; done)
   find "$RAW" -name '*.csv' -exec ls -lh {} \; | awk '{print $5, $9}'
 fi
