@@ -1,0 +1,17 @@
+# Lee las trazas JSON del orquestador (una línea por evento) y las envía a Elasticsearch.
+filebeat.inputs:
+  - type: filestream
+    id: agentic-runs
+    paths: ["/runs/*.jsonl"]
+    parsers:
+      - ndjson:
+          target: ""
+          overwrite_keys: true
+
+output.elasticsearch:
+  hosts: ["http://elasticsearch:9200"]
+  index: "agentic-runs-%{+yyyy.MM.dd}"
+
+setup.template.name: "agentic-runs"
+setup.template.pattern: "agentic-runs-*"
+setup.ilm.enabled: false

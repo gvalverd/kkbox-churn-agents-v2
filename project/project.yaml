@@ -1,0 +1,54 @@
+# Configuración del caso. La plantilla ml_tabular lee todo de aquí:
+# cambiar de caso de uso es, sobre todo, cambiar este fichero.
+name: kkbox
+dataset:
+  url: https://raw.githubusercontent.com/IBM/telco-customer-kkbox-on-icp4d/master/data/Telco-Customer-Churn.csv
+  source: "IBM, telco-customer-kkbox-on-icp4d (repositorio con licencia Apache 2.0). También en Kaggle como 'Telco Customer Churn'."
+  local_path: data/raw/telco.csv
+  expected_rows: 7043
+# Contrato del fichero de entrada: columnas en orden.
+columns: [customerID, gender, SeniorCitizen, Partner, Dependents, tenure, PhoneService,
+          MultipleLines, InternetService, OnlineSecurity, OnlineBackup, DeviceProtection,
+          TechSupport, StreamingTV, StreamingMovies, Contract, PaperlessBilling, PaymentMethod,
+          MonthlyCharges, TotalCharges, Churn]
+numeric_columns: [SeniorCitizen, tenure, MonthlyCharges]
+id_column: customerID
+target: { column: Churn, positive: "Yes", values: ["Yes", "No"] }
+numeric_coerce: [TotalCharges]          # llega como texto con 11 blancos
+# Atributos que el modelo NO puede usar (RGPD, no discriminación). Se registran, no se usan.
+sensitive_features: [gender]
+# Supuestos de negocio para decidir a quién contactar. SON HIPOTÉTICOS: ajústalos con negocio.
+decision:
+  contact_cost_eur: 10
+  retention_success_rate: 0.30          # probabilidad de retener si se contacta a quien se iba
+  value_months: 12                      # meses de cuota que se pierden si el cliente se va
+  value_column: MonthlyCharges
+split: { test_size: 0.2, random_state: 42, cv_folds: 5 }
+
+# ------------------------------------------------------------------ HU-07: valor y acciones
+# Valor del cliente (LTV) con la probabilidad mensual de baja del modelo.
+# Todos los parámetros son SUPUESTOS hasta que negocio dé los reales.
+value:
+  margin: 0.5                 # margen sobre la cuota mensual
+  monthly_discount_rate: 0.01 # coste del dinero por mes
+  horizon_months: 36
+
+# Acciones posibles. Ninguna cambia el precio ni empeora el servicio estándar:
+# "none" es el servicio de siempre; las demás AÑADEN algo. Costes SUPUESTOS.
+treatments:
+  none:             { cost_eur: 0,  label: "servicio estándar" }
+  retention_offer:  { cost_eur: 10, label: "oferta de retención (bono o mejora de servicio)" }
+  priority_service: { cost_eur: 1,  label: "atención prioritaria (se le atiende antes)" }
+  care_call:        { cost_eur: 5,  label: "llamada de cuidado de un agente senior" }
+
+# Diseño del experimento aleatorio que haría falta en la realidad.
+experiment:
+  alpha: 0.05
+  power: 0.80
+  min_detectable_uplift: 0.03   # 3 puntos de reducción de la tasa de baja
+  control_share: 0.25
+
+# Simulación (NO son datos reales): solo para enseñar el método con la verdad conocida.
+simulation:
+  seed: 11
+  waves: 6                      # seis campañas mensuales sobre la misma cartera

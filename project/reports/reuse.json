@@ -1,0 +1,9 @@
+{
+  "T05": {
+    "A01": {
+      "usado": true,
+      "como": "Plantilla ml_tabular de agentic-dev-team aplicada en project/ con render_template (paquete kkbox): API, MCP, contrato, decisión, uplift, valor, compliance, rendimiento, observabilidad y tests. Las tareas siguientes la adaptan al panel temporal (ADR de T07).",
+      "motivo": "Aplicada con render_template directamente porque agentic run --mode live busca templates/ en este repo y no aplica la plantilla si project/ ya tiene contenido (project/data/raw con los datos)."
+    }
+  }
+}
